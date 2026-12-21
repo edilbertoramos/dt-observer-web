@@ -45,3 +45,28 @@ export const loadLiveTables = () => call('observer_live_list');
 export const loadLiveImages = (since) => call('observer_live_images', { p_since: since });
 export const loadSequences = () => call('observer_sequences_list');
 export const loadMatchHistory = () => call('observer_match_history');
+
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 20;
+
+/**
+ * Cadastro do app (tabela sequences) de um tipo, sem as rejeitadas. A API
+ * devolve no máximo PAGE_SIZE linhas por vez, então busca em páginas.
+ */
+export async function loadRegistered(seqType) {
+  const all = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { data, error } = await supabase
+      .from('sequences')
+      .select('prefix, result, seq_type, created_at')
+      .eq('seq_type', seqType)
+      .neq('status', 'rejected')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    all.push(...(data ?? []));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return all;
+}

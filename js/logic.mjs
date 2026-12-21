@@ -219,3 +219,42 @@ export function summarizeHistory(rows) {
     bestStreak: rows.reduce((best, row) => Math.max(best, row.streak), 0),
   };
 }
+
+/** Como aparece a origem das sequências que vêm do cadastro do app. */
+export const REGISTERED_HOUSE = 'cadastro do app';
+
+/** Tipo do cadastro do app para a sequência grande. */
+export const BIG_SEQ_TYPE = 'DT_23_10';
+
+/** Padrões do cadastro do app; os de 8 letras primeiro, como o app faz. */
+const REGISTERED_SUFFIXES = ['DDDTDDDT', 'TTTDTTTD', 'DDDTTTD', 'TTTDDDT'];
+
+/**
+ * Converte as linhas do cadastro do app (prefixo já com o padrão no fim) para
+ * o formato das sequências observadas: antes, padrão e resultado. Linhas
+ * iguais viram uma só, com a contagem. Prefixo sem padrão conhecido fica de fora.
+ */
+export function fromRegistered(rows) {
+  const items = new Map();
+  for (const row of rows) {
+    const pattern = REGISTERED_SUFFIXES.find((suffix) => row.prefix.endsWith(suffix));
+    if (!pattern) continue;
+    const key = `${row.prefix}|${row.result}`;
+    const item = items.get(key);
+    if (item) {
+      item.sightings_count += 1;
+      if (row.created_at > item.last_seen_at) item.last_seen_at = row.created_at;
+      continue;
+    }
+    items.set(key, {
+      before: row.prefix.slice(0, row.prefix.length - pattern.length),
+      pattern,
+      result: row.result,
+      house: REGISTERED_HOUSE,
+      game: row.seq_type,
+      sightings_count: 1,
+      last_seen_at: row.created_at,
+    });
+  }
+  return [...items.values()];
+}

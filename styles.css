@@ -92,3 +92,6 @@ input[type=email], input[type=password], input[type=search] { width: 100%; backg
 .match-line { margin-top: 6px; }
 .digits-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .digits.big { font-size: 24px; padding: 2px 12px; }
+.bar select { background: #0c0f12; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; }
+.more { grid-column: 1 / -1; justify-self: center; }
+.card.registered { border-left: 3px solid var(--player); }

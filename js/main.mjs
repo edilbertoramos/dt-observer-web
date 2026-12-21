@@ -1,9 +1,9 @@
 // Liga as telas: login, painel ao vivo (com avisos) e sequências salvas.
 
-import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatchHistory, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
-import { filterHistory, historyPatterns, newAlertKeys, tableKey } from './logic.mjs';
+import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatchHistory, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
+import { BIG_SEQ_TYPE, filterHistory, fromRegistered, historyPatterns, newAlertKeys, tableKey } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
-import { renderSequences } from './sequencesView.mjs';
+import { renderSequences, resetSequencePaging } from './sequencesView.mjs';
 import { renderHistory } from './historyView.mjs';
 
 const LIVE_POLL_MS = 5000;
@@ -100,13 +100,25 @@ function drawSequences() {
   renderSequences($('seq-tabs'), $('sequences'), $('seq-count'), sequences, $('seq-search').value);
 }
 
+/** O cadastro do app muda pouco e é grande: busca uma vez por sessão da página. */
+let registeredCache = null;
+
 async function openSequences() {
-  $('seq-count').textContent = 'Carregando…';
+  const count = $('seq-count');
+  count.textContent = 'Carregando…';
   try {
-    sequences = await loadSequences();
+    const observed = await loadSequences();
+    sequences = [...observed, ...(registeredCache ?? [])];
+    resetSequencePaging();
     drawSequences();
+    if (registeredCache === null) {
+      count.textContent += ' · buscando o cadastro do app (DT 23)…';
+      registeredCache = fromRegistered(await loadRegistered(BIG_SEQ_TYPE));
+      sequences = [...observed, ...registeredCache];
+      drawSequences();
+    }
   } catch (error) {
-    $('seq-count').textContent = error instanceof ForbiddenError
+    count.textContent = error instanceof ForbiddenError
       ? 'Esta conta não tem acesso: só moderadores e administradores.'
       : `Não carregou: ${error instanceof Error ? error.message : String(error)}`;
   }
@@ -191,7 +203,7 @@ smallToggle.addEventListener('change', () => {
 let searchTimer = null;
 $('seq-search').addEventListener('input', () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(drawSequences, SEARCH_DEBOUNCE_MS);
+  searchTimer = setTimeout(() => { resetSequencePaging(); drawSequences(); }, SEARCH_DEBOUNCE_MS);
 });
 
 let shownEmail;
