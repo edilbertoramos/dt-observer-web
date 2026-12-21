@@ -76,7 +76,7 @@ function roomHeader(row, image) {
   const name = el('strong', 'room-name', roomLabel(row));
   header.append(name);
   if (row.name_text) header.append(copyButton(row.name_text));
-  header.append(el('span', 'muted', `${row.source_title} · mesa ${row.table_position}`));
+  header.append(el('span', 'muted', [row.game, row.source_title, `mesa ${row.table_position}`].filter(Boolean).join(' · ')));
   const picture = dataImage(image?.name_image, 'name-image', 'Nome da sala na captura');
   if (picture) header.append(picture);
   return header;

@@ -4,6 +4,8 @@
 export const STALE_AFTER_MS = 90_000;
 /** Tipo do cadastro do app para a sequência pequena: fica fora dos avisos e do Histórico. */
 export const SMALL_SEQ_TYPE = 'DT_19_10';
+/** Jogos de painel escuro, lidos pelo plugin; não se misturam com o baccarat. */
+export const DARK_GAMES = ['dragon tiger', 'bac bo'];
 /** Linhas do Big Road. */
 export const ROAD_ROWS = 6;
 
@@ -74,10 +76,13 @@ export function buildAlerts(rows, { minDigits = 0 } = {}) {
     for (const tracked of list(row.tracked)) {
       const patternLength = (tracked.pattern ?? '').length;
       // Letras iguais antes do padrão: nas salvas, o prefixo guardado; no cadastro, o que bateu menos o padrão.
+      const dark = DARK_GAMES.includes(row.game);
+      // Bac Bo e Dragon Tiger só batem com sequências do próprio jogo; o cadastro do app é de baccarat.
+      const sameGame = (item) => (dark ? item.game === row.game : !DARK_GAMES.includes(item.game));
       const known = (tracked.before ?? '').length >= minDigits
-        ? list(tracked.known).filter((item) => !isOwnRecord(item, tracked, row))
+        ? list(tracked.known).filter((item) => sameGame(item) && !isOwnRecord(item, tracked, row))
         : [];
-      const registered = list(tracked.registered).filter((item) =>
+      const registered = (dark ? [] : list(tracked.registered)).filter((item) =>
         item.seq_type !== SMALL_SEQ_TYPE && (item.matched_length == null || item.matched_length - patternLength >= minDigits))
         .sort((a, b) => (b.matched_length ?? 0) - (a.matched_length ?? 0));
       if (known.length === 0 && registered.length === 0) continue;
@@ -198,7 +203,9 @@ export const RESULT_LENGTH = 10;
 export function filterHistory(rows, { minDigits = 0, pattern = '' } = {}) {
   return rows.filter((row) => row.digits >= minDigits
     && (pattern === '' || patternName(row.pattern) === pattern)
-    && row.seq_type !== SMALL_SEQ_TYPE);
+    && row.seq_type !== SMALL_SEQ_TYPE
+    // O cadastro do app é de baccarat: Bac Bo e Dragon Tiger não entram.
+    && !DARK_GAMES.includes(row.game));
 }
 
 /** Nomes dos padrões presentes no histórico, em ordem. */
