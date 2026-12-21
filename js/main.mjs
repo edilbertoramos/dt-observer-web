@@ -1,13 +1,15 @@
 // Liga as telas: login, painel ao vivo (com avisos) e sequências salvas.
 
 import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatchHistory, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
-import { BIG_SEQ_TYPE, filterHistory, fromRegistered, historyPatterns, newAlertKeys, tableKey } from './logic.mjs';
+import { BIG_SEQ_TYPE, filterHistory, fromRegistered, historyPatterns, isStale, newAlertKeys, tableKey } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
 import { SIMULATION_HANDS, simulatedRow } from './simulate.mjs';
 import { renderSequences, resetSequencePaging } from './sequencesView.mjs';
 import { renderHistory } from './historyView.mjs';
 
 const LIVE_POLL_MS = 5000;
+/** Com alguma sala batendo, a página atualiza mais rápido para acompanhar as mãos. */
+const LIVE_POLL_MATCH_MS = 1000;
 const SEARCH_DEBOUNCE_MS = 250;
 /** Som do aviso: três toques subindo de tom, bem audíveis. */
 const BEEP_NOTES_HZ = [880, 1175, 1568];
@@ -29,12 +31,13 @@ const SMALL_KEY = 'dt-observer-include-small';
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const isLocalPage = LOCAL_HOSTS.includes(window.location.hostname);
 smallToggle.closest('label').hidden = !isLocalPage;
-/** Mãos já saídas na mesa de mentira; null quando não há simulação. */
-let simulatedHands = null;
+/** Quando a simulação começou; null quando não há. Sai uma mão a cada SIMULATION_HAND_MS. */
+let simulationStart = null;
+const SIMULATION_HAND_MS = 5000;
 const simulateButton = $('simulate');
 simulateButton.hidden = !isLocalPage;
 simulateButton.addEventListener('click', () => {
-  simulatedHands = 0;
+  simulationStart = Date.now();
   seenAlerts = new Set([...seenAlerts].filter((key) => !key.includes('simulacao')));
   refreshLive();
 });
@@ -47,6 +50,11 @@ let sequences = [];
 let seenAlerts = new Set();
 let firstLoad = true;
 let timer = null;
+/** Muda a cada parada, para uma leitura antiga em andamento não marcar a próxima. */
+let pollRun = 0;
+let hasLiveAlerts = false;
+let drawnSignature = null;
+let drawnAlerts = [];
 let audio = null;
 
 function beep() {
@@ -88,11 +96,23 @@ async function refreshLive() {
   try {
     const rows = await loadLiveTables();
     await refreshImages(rows);
-    if (simulatedHands !== null) {
-      rows.unshift(simulatedRow(simulatedHands));
-      simulatedHands = simulatedHands < SIMULATION_HANDS ? simulatedHands + 1 : null;
+    if (simulationStart !== null) {
+      const hands = Math.floor((Date.now() - simulationStart) / SIMULATION_HAND_MS);
+      if (hands > SIMULATION_HANDS) simulationStart = null;
+      else rows.unshift(simulatedRow(hands));
     }
-    const alerts = renderLive($('alerts'), $('tables'), rows, images, { includeSmall: smallToggle.checked });
+    // Só redesenha quando algo mudou: redesenhar a cada segundo atrapalha os cliques.
+    const signature = JSON.stringify([
+      rows.map((row) => [{ ...row, server_now: null, updated_at: null }, isStale(row)]),
+      imagesSince,
+      smallToggle.checked,
+    ]);
+    if (signature !== drawnSignature) {
+      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { includeSmall: smallToggle.checked });
+      drawnSignature = signature;
+    }
+    const alerts = drawnAlerts;
+    hasLiveAlerts = alerts.length > 0;
     const fresh = newAlertKeys(alerts, seenAlerts);
     if (fresh.length > 0 && !firstLoad) beep();
     seenAlerts = new Set(alerts.map((alert) => alert.key));
@@ -113,15 +133,27 @@ async function refreshLive() {
 }
 
 function stopPolling() {
-  if (timer !== null) clearInterval(timer);
+  if (timer !== null) clearTimeout(timer);
   timer = null;
+  pollRun += 1;
+}
+
+/** Uma leitura e a marcação da próxima: 1 s com sala batendo, 5 s sem. */
+async function pollLoop(run) {
+  const startedAt = Date.now();
+  await refreshLive();
+  if (run !== pollRun) return;
+  // O intervalo conta do começo da leitura, para o tempo da consulta não somar.
+  const interval = hasLiveAlerts ? LIVE_POLL_MATCH_MS : LIVE_POLL_MS;
+  timer = setTimeout(() => pollLoop(run), Math.max(0, interval - (Date.now() - startedAt)));
 }
 
 function startPolling() {
   stopPolling();
   firstLoad = true;
-  refreshLive();
-  timer = setInterval(refreshLive, LIVE_POLL_MS);
+  drawnSignature = null;
+  const run = pollRun;
+  timer = setTimeout(() => pollLoop(run), 0);
 }
 
 function drawSequences() {
