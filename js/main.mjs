@@ -29,7 +29,7 @@ const smallToggle = $('include-small');
 const SMALL_KEY = 'dt-observer-include-small';
 /** Mínimo de letras iguais antes do padrão para o aviso; fica guardado no navegador. */
 const liveMin = $('live-min');
-const LIVE_MIN_KEY = 'dt-observer-live-min';
+const LIVE_MIN_KEY = 'dt-observer-live-min-v2';
 if ([...liveMin.options].some((option) => option.value === localStorage.getItem(LIVE_MIN_KEY))) {
   liveMin.value = localStorage.getItem(LIVE_MIN_KEY);
 }
