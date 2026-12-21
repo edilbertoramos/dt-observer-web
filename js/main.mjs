@@ -25,8 +25,6 @@ const appView = $('app');
 const loginError = $('login-error');
 const liveStatus = $('live-status');
 const soundToggle = $('sound');
-const smallToggle = $('include-small');
-const SMALL_KEY = 'dt-observer-include-small';
 /** Mínimo de letras iguais antes do padrão para o aviso; fica guardado no navegador. */
 const liveMin = $('live-min');
 const LIVE_MIN_KEY = 'dt-observer-live-min-v2';
@@ -38,10 +36,9 @@ liveMin.addEventListener('change', () => {
   if (timer !== null) refreshLive();
 });
 
-/** A caixinha do DT 19 só existe na página aberta no próprio computador. */
+/** O botão de simular só existe na página aberta no próprio computador. */
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const isLocalPage = LOCAL_HOSTS.includes(window.location.hostname);
-smallToggle.closest('label').hidden = !isLocalPage;
 /** Quando a simulação começou; null quando não há. Sai uma mão a cada SIMULATION_HAND_MS. */
 let simulationStart = null;
 const SIMULATION_HAND_MS = 5000;
@@ -52,7 +49,6 @@ simulateButton.addEventListener('click', () => {
   seenAlerts = new Set([...seenAlerts].filter((key) => !key.includes('simulacao')));
   refreshLive();
 });
-smallToggle.checked = isLocalPage && localStorage.getItem(SMALL_KEY) === '1';
 
 /** Imagens por mesa; só as que mudaram são buscadas de novo. */
 const images = new Map();
@@ -130,11 +126,10 @@ async function refreshLive() {
     const signature = JSON.stringify([
       rows.map((row) => [{ ...row, server_now: null, updated_at: null }, isStale(row)]),
       imagesSince,
-      smallToggle.checked,
       liveMin.value,
     ]);
     if (signature !== drawnSignature) {
-      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { includeSmall: smallToggle.checked, minDigits: Number(liveMin.value) });
+      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { minDigits: Number(liveMin.value) });
       drawnSignature = signature;
     }
     const alerts = drawnAlerts;
@@ -216,7 +211,6 @@ function drawHistory() {
   renderHistory($('history'), filterHistory(historyRows, {
     minDigits: Number.isNaN(minDigits) ? 0 : minDigits,
     pattern: $('history-pattern').value,
-    includeSmall: smallToggle.checked,
   }));
 }
 
@@ -279,12 +273,6 @@ for (const button of document.querySelectorAll('[data-tab]')) button.addEventLis
 
 $('history-min').addEventListener('change', drawHistory);
 $('history-pattern').addEventListener('change', drawHistory);
-
-smallToggle.addEventListener('change', () => {
-  localStorage.setItem(SMALL_KEY, smallToggle.checked ? '1' : '0');
-  drawHistory();
-  if (timer !== null) refreshLive();
-});
 
 let searchTimer = null;
 $('seq-search').addEventListener('input', () => {
