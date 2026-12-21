@@ -61,8 +61,8 @@ input[type=email], input[type=password], input[type=search] { width: 100%; backg
 .letters .later { opacity: .45; }
 .score { color: var(--text); font-weight: 600; }
 .next-box { background: #0c0f12; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.next-label { font-size: 13px; color: var(--muted); }
-.next-letter { font-weight: 800; font-size: 16px; }
+.next-label { font-size: 15px; color: var(--muted); }
+.next-letter { font-weight: 800; font-size: 30px; line-height: 1.1; }
 .next-letter.D { color: var(--banker); }
 .next-letter.T { color: var(--player); }
 .chart { display: grid; gap: 6px; max-width: 760px; }
@@ -95,3 +95,4 @@ input[type=email], input[type=password], input[type=search] { width: 100%; backg
 .bar select { background: #0c0f12; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; }
 .more { grid-column: 1 / -1; justify-self: center; }
 .card.registered { border-left: 3px solid var(--player); }
+.next-box { padding: 12px 14px; border-color: var(--accent); }

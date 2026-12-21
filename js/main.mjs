@@ -8,9 +8,12 @@ import { renderHistory } from './historyView.mjs';
 
 const LIVE_POLL_MS = 5000;
 const SEARCH_DEBOUNCE_MS = 250;
-const BEEP_HZ = 880;
-const BEEP_SECONDS = 0.25;
-const BEEP_VOLUME = 0.15;
+/** Som do aviso: três toques subindo de tom, bem audíveis. */
+const BEEP_NOTES_HZ = [880, 1175, 1568];
+const BEEP_NOTE_SECONDS = 0.28;
+const BEEP_GAP_SECONDS = 0.08;
+const BEEP_VOLUME = 0.6;
+const BEEP_FADE_SECONDS = 0.03;
 const BASE_TITLE = document.title;
 
 const $ = (id) => document.getElementById(id);
@@ -36,13 +39,20 @@ function beep() {
   if (!soundToggle.checked) return;
   try {
     audio ??= new AudioContext();
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.frequency.value = BEEP_HZ;
-    gain.gain.value = BEEP_VOLUME;
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start();
-    oscillator.stop(audio.currentTime + BEEP_SECONDS);
+    BEEP_NOTES_HZ.forEach((hz, index) => {
+      const start = audio.currentTime + index * (BEEP_NOTE_SECONDS + BEEP_GAP_SECONDS);
+      const end = start + BEEP_NOTE_SECONDS;
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = 'square';
+      oscillator.frequency.value = hz;
+      gain.gain.setValueAtTime(BEEP_VOLUME, start);
+      gain.gain.setValueAtTime(BEEP_VOLUME, end - BEEP_FADE_SECONDS);
+      gain.gain.linearRampToValueAtTime(0, end);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(start);
+      oscillator.stop(end);
+    });
   } catch { /* sem som, o aviso continua na tela */ }
 }
 
