@@ -24,7 +24,11 @@ const liveStatus = $('live-status');
 const soundToggle = $('sound');
 const smallToggle = $('include-small');
 const SMALL_KEY = 'dt-observer-include-small';
-smallToggle.checked = localStorage.getItem(SMALL_KEY) === '1';
+/** A caixinha do DT 19 só existe na página aberta no próprio computador. */
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+const isLocalPage = LOCAL_HOSTS.includes(window.location.hostname);
+smallToggle.closest('label').hidden = !isLocalPage;
+smallToggle.checked = isLocalPage && localStorage.getItem(SMALL_KEY) === '1';
 
 /** Imagens por mesa; só as que mudaram são buscadas de novo. */
 const images = new Map();
