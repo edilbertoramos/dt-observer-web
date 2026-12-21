@@ -96,3 +96,6 @@ input[type=email], input[type=password], input[type=search] { width: 100%; backg
 .more { grid-column: 1 / -1; justify-self: center; }
 .card.registered { border-left: 3px solid var(--player); }
 .next-box { padding: 12px 14px; border-color: var(--accent); }
+.match-line .letters { font-size: 18px; }
+.match-line .letters .next { font-size: 30px; padding: 0 8px; margin: 0 5px; border-radius: 6px; outline-width: 3px; vertical-align: middle; }
+.match-line { line-height: 2.2; }
