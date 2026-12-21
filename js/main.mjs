@@ -3,6 +3,7 @@
 import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatchHistory, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
 import { BIG_SEQ_TYPE, filterHistory, fromRegistered, historyPatterns, newAlertKeys, tableKey } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
+import { SIMULATION_HANDS, simulatedRow } from './simulate.mjs';
 import { renderSequences, resetSequencePaging } from './sequencesView.mjs';
 import { renderHistory } from './historyView.mjs';
 
@@ -28,6 +29,15 @@ const SMALL_KEY = 'dt-observer-include-small';
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const isLocalPage = LOCAL_HOSTS.includes(window.location.hostname);
 smallToggle.closest('label').hidden = !isLocalPage;
+/** Mãos já saídas na mesa de mentira; null quando não há simulação. */
+let simulatedHands = null;
+const simulateButton = $('simulate');
+simulateButton.hidden = !isLocalPage;
+simulateButton.addEventListener('click', () => {
+  simulatedHands = 0;
+  seenAlerts = new Set([...seenAlerts].filter((key) => !key.includes('simulacao')));
+  refreshLive();
+});
 smallToggle.checked = isLocalPage && localStorage.getItem(SMALL_KEY) === '1';
 
 /** Imagens por mesa; só as que mudaram são buscadas de novo. */
@@ -78,6 +88,10 @@ async function refreshLive() {
   try {
     const rows = await loadLiveTables();
     await refreshImages(rows);
+    if (simulatedHands !== null) {
+      rows.unshift(simulatedRow(simulatedHands));
+      simulatedHands = simulatedHands < SIMULATION_HANDS ? simulatedHands + 1 : null;
+    }
     const alerts = renderLive($('alerts'), $('tables'), rows, images, { includeSmall: smallToggle.checked });
     const fresh = newAlertKeys(alerts, seenAlerts);
     if (fresh.length > 0 && !firstLoad) beep();
