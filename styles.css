@@ -101,3 +101,5 @@ input[type=email], input[type=password], input[type=search] { width: 100%; backg
 .match-line { line-height: 2.2; }
 .check select { background: #0c0f12; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
 .origins { grid-column: 1 / -1; margin: 0; }
+
+.log-line { margin: 6px 0; font-size: 14px; }

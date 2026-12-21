@@ -3,6 +3,7 @@
 import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatchHistory, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
 import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
+import { logAlerts, renderAlertLog } from './alertLog.mjs';
 import { SIMULATION_HANDS, simulatedRow } from './simulate.mjs';
 import { renderSequences, resetSequencePaging } from './sequencesView.mjs';
 import { renderHistory } from './historyView.mjs';
@@ -31,6 +32,7 @@ const LIVE_MIN_KEY = 'dt-observer-live-min-v2';
 if ([...liveMin.options].some((option) => option.value === localStorage.getItem(LIVE_MIN_KEY))) {
   liveMin.value = localStorage.getItem(LIVE_MIN_KEY);
 }
+renderAlertLog($('alert-log'));
 const LIVE_GAME_KEY = 'dt-observer-live-game';
 const savedGame = localStorage.getItem(LIVE_GAME_KEY);
 let liveGame = GAME_TABS.some((tab) => tab.id === savedGame) ? savedGame : GAME_ALL;
@@ -158,7 +160,9 @@ async function refreshLive() {
     const alerts = drawnAlerts;
     hasLiveAlerts = alerts.length > 0;
     const fresh = newAlertKeys(alerts, seenAlerts);
+    const sounds = !firstLoad && $('sound').checked;
     if (fresh.length > 0 && !firstLoad) beep();
+    logAlerts($('alert-log'), alerts.filter((alert) => fresh.includes(alert.key)), sounds);
     seenAlerts = new Set(alerts.map((alert) => alert.key));
     firstLoad = false;
     document.title = alerts.length > 0 ? `(${alerts.length}) ${BASE_TITLE}` : BASE_TITLE;

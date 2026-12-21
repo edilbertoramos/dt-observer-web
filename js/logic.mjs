@@ -124,6 +124,36 @@ export function buildAlerts(rows, { minDigits = 0 } = {}) {
   return alerts;
 }
 
+/** Quantos avisos tocados ficam guardados no navegador. */
+export const ALERT_LOG_MAX = 30;
+
+/**
+ * O que fica guardado de um aviso que apareceu: hora, sala e o que bateu.
+ * @param {boolean} sounded se o som tocou (não toca ao abrir a página nem com o som desligado)
+ */
+export function alertLogEntry(alert, at, sounded) {
+  const sources = [
+    alert.known.length > 0 ? `${alert.known.length} do plugin` : '',
+    alert.registered.length > 0 ? `${alert.registered.length} do cadastro DT 23` : '',
+  ].filter(Boolean);
+  return {
+    at,
+    room: roomLabel(alert.row),
+    game: alert.row.game ?? '',
+    tab: alert.row.source_title ?? '',
+    pattern: alert.tracked.pattern ?? '',
+    before: alert.tracked.before ?? '',
+    digits: alert.digits,
+    sources: sources.join(' · '),
+    sounded,
+  };
+}
+
+/** Lista com os avisos novos na frente, limitada a ALERT_LOG_MAX. */
+export function addToAlertLog(log, entries) {
+  return [...entries, ...log].slice(0, ALERT_LOG_MAX);
+}
+
 /** Chaves de avisos que não estavam em `seen`. */
 export function newAlertKeys(alerts, seen) {
   return alerts.map((alert) => alert.key).filter((key) => !seen.has(key));
