@@ -246,6 +246,36 @@ export function nextVotes(expectedResults, actual) {
   return votes;
 }
 
+/**
+ * Sequências que bateram no aviso, da que bateu com mais dígitos para a que bateu
+ * com menos: a mesma ordem das linhas do aviso.
+ * @returns {{ result: string, digits: number }[]}
+ */
+export function alertResults(alert) {
+  const patternLength = (alert.tracked.pattern ?? '').length;
+  const beforeLength = (alert.tracked.before ?? '').length;
+  return [
+    ...alert.known.map((row) => ({ result: row.result, digits: beforeLength })),
+    ...alert.registered.map((row) => ({ result: row.result, digits: (row.matched_length ?? 0) - patternLength })),
+  ].sort((a, b) => b.digits - a.digits);
+}
+
+/**
+ * Letras apontadas para a próxima mão, na ordem das sequências: primeiro a letra
+ * da que bateu com mais dígitos.
+ * @param {string[]} expectedResults já na ordem das linhas do aviso
+ * @returns {{ letter: string, count: number }[]}
+ */
+export function nextLetters(expectedResults, actual) {
+  const votes = nextVotes(expectedResults, actual);
+  const order = [];
+  for (const expected of expectedResults) {
+    const { next } = compareResult(expected, actual);
+    if ((next === 'D' || next === 'T') && !order.includes(next)) order.push(next);
+  }
+  return order.map((letter) => ({ letter, count: votes[letter] }));
+}
+
 /** Mãos acompanhadas depois de cada padrão. */
 export const RESULT_LENGTH = 10;
 

@@ -1,6 +1,6 @@
 // Painel das leituras atuais e avisos de sala que bateu com sequência já salva.
 
-import { GAME_ALL, buildAlerts, compareResult, inGameTab, isStale, nextVotes, patternName, roomLabel, tableKey } from './logic.mjs';
+import { GAME_ALL, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey } from './logic.mjs';
 import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
 import { createRoad } from './road.mjs';
 
@@ -56,17 +56,16 @@ function digitsBlock(alert) {
 
 /** O que os registros apontam para a próxima mão. */
 function nextBlock(alert, actual) {
-  const votes = nextVotes([...alert.known, ...alert.registered].map((row) => row.result), actual);
+  const next = nextLetters(alertResults(alert).map((item) => item.result), actual);
   const block = el('div', 'next-box');
-  if (votes.D + votes.T === 0) {
+  if (next.length === 0) {
     block.append(el('span', 'muted', 'Os 10 resultados já saíram.'));
     return block;
   }
   block.append(el('span', 'next-label', `Mão ${actual.length + 1} de 10, pelo registrado: `));
-  for (const letter of ['D', 'T']) {
-    if (votes[letter] === 0) continue;
-    const times = votes.D > 0 && votes.T > 0 ? ` ×${votes[letter]}` : '';
-    block.append(el('span', `next-letter ${letter}`, `${LETTER_NAMES[letter]}${times}`));
+  // Na divergência, a letra da sequência de mais dígitos vem primeiro, como nas linhas abaixo.
+  for (const { letter, count } of next) {
+    block.append(el('span', `next-letter ${letter}`, `${LETTER_NAMES[letter]}${next.length > 1 ? ` ×${count}` : ''}`));
   }
   return block;
 }
