@@ -42,11 +42,18 @@ export function resetSequencePaging() {
   shown = PAGE;
 }
 
+/** Quantas vieram do plugin e quantas do cadastro do app (DT 23). */
+function origins(items) {
+  const registered = items.filter((item) => item.house === REGISTERED_HOUSE).length;
+  return `${items.length - registered} do plugin · ${registered} do cadastro DT 23`;
+}
+
 export function renderSequences(tabsBox, box, countNode, sequences, text) {
   const filtered = filterSequences(sequences, text);
-  countNode.textContent = filtered.length === sequences.length
+  const total = filtered.length === sequences.length
     ? `${sequences.length} sequências`
     : `${filtered.length} de ${sequences.length} sequências`;
+  countNode.textContent = `${total} · ${origins(filtered)}`;
   const groups = groupByPattern(filtered);
   const current = groups.find((group) => group.name === selected) ?? groups[0] ?? null;
   selected = current?.name ?? null;
@@ -63,7 +70,8 @@ export function renderSequences(tabsBox, box, countNode, sequences, text) {
     tabsBox.append(button);
   }
   const items = current ? current.items : [];
-  box.replaceChildren(...items.slice(0, shown).map(sequenceCard));
+  const summary = el('p', 'muted origins', current ? `${current.name}: ${origins(items)}` : '');
+  box.replaceChildren(summary, ...items.slice(0, shown).map(sequenceCard));
   if (items.length > shown) {
     const more = el('button', 'more', `Mostrar mais (${shown} de ${items.length})`);
     more.type = 'button';
