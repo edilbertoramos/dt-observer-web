@@ -6,12 +6,15 @@ const PATTERN = 'TTTDDDT';
 /** O que o "cadastro" diz que viria, e o que "saiu" na mesa de mentira. */
 const REGISTERED_RESULT = 'TDDTDTTDDT';
 const ACTUAL_RESULT = 'TDDTTTDDDT';
+/** Segunda sequência do "cadastro", que bate com menos letras e discorda da primeira em algumas mãos. */
+const SECOND_RESULT = 'TDDDTTDTDT';
+const SECOND_DIGITS = 15;
 
 /** Mãos que a simulação mostra; depois da última o aviso some, como no real. */
 export const SIMULATION_HANDS = ACTUAL_RESULT.length;
 
-/** Mesa de mentira com `hands` resultados já saídos depois do padrão. */
-export function simulatedRow(hands, now = new Date()) {
+/** Mesa de mentira com `hands` resultados já saídos depois do padrão; `double` faz bater com duas sequências. */
+export function simulatedRow(hands, now = new Date(), { double = false } = {}) {
   const stamp = now.toISOString();
   const results = ACTUAL_RESULT.slice(0, hands);
   return {
@@ -38,7 +41,14 @@ export function simulatedRow(hands, now = new Date()) {
         is_inverse: false,
         matched_length: BEFORE.length + PATTERN.length,
         count: 1,
-      }],
+      }, ...(double ? [{
+        result: SECOND_RESULT,
+        seq_type: 'DT_23_10',
+        status: 'approved',
+        is_inverse: true,
+        matched_length: SECOND_DIGITS + PATTERN.length,
+        count: 2,
+      }] : [])],
     }],
   };
 }

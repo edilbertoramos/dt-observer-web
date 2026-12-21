@@ -46,14 +46,21 @@ const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const isLocalPage = LOCAL_HOSTS.includes(window.location.hostname);
 /** Quando a simulação começou; null quando não há. Sai uma mão a cada SIMULATION_HAND_MS. */
 let simulationStart = null;
+/** A simulação em curso é a de duas sequências na mesma mesa. */
+let simulationDouble = false;
 const SIMULATION_HAND_MS = 5000;
 const simulateButton = $('simulate');
 simulateButton.hidden = !isLocalPage;
-simulateButton.addEventListener('click', () => {
+function startSimulation(double) {
+  simulationDouble = double;
   simulationStart = Date.now();
   seenAlerts = new Set([...seenAlerts].filter((key) => !key.includes('simulacao')));
   refreshLive();
-});
+}
+simulateButton.addEventListener('click', () => startSimulation(false));
+const simulateDoubleButton = $('simulate-double');
+simulateDoubleButton.hidden = !isLocalPage;
+simulateDoubleButton.addEventListener('click', () => startSimulation(true));
 
 /** Imagens por mesa; só as que mudaram são buscadas de novo. */
 const images = new Map();
@@ -143,7 +150,7 @@ async function refreshLive() {
     if (simulationStart !== null) {
       const hands = Math.floor((Date.now() - simulationStart) / SIMULATION_HAND_MS);
       if (hands > SIMULATION_HANDS) simulationStart = null;
-      else rows.unshift(simulatedRow(hands));
+      else rows.unshift(simulatedRow(hands, new Date(), { double: simulationDouble }));
     }
     // Só redesenha quando algo mudou: redesenhar a cada segundo atrapalha os cliques.
     const signature = JSON.stringify([
