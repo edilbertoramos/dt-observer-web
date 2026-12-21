@@ -1,6 +1,6 @@
 // Painel das leituras atuais e avisos de sala que bateu com sequência já salva.
 
-import { buildAlerts, compareResult, isStale, nextVotes, patternName, roomLabel, tableKey } from './logic.mjs';
+import { GAME_ALL, buildAlerts, compareResult, inGameTab, isStale, nextVotes, patternName, roomLabel, tableKey } from './logic.mjs';
 import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
 import { createRoad } from './road.mjs';
 
@@ -125,15 +125,21 @@ function tableCard(row, image) {
 /**
  * @param {HTMLElement} alertsBox
  * @param {HTMLElement} tablesBox
+ * @returns os avisos de todos os jogos; `options.game` só escolhe o que aparece.
  */
 export function renderLive(alertsBox, tablesBox, rows, images, options) {
   const alerts = buildAlerts(rows, options);
+  const game = options.game ?? GAME_ALL;
+  const shownAlerts = inGameTab(alerts, game, (alert) => alert.row);
+  const shownRows = inGameTab(rows, game);
   alertsBox.replaceChildren();
-  if (alerts.length === 0) alertsBox.append(el('p', 'muted', 'Nenhuma sala bateu com sequência já salva agora.'));
-  alerts.forEach((alert) => alertsBox.append(alertCard(alert, images.get(tableKey(alert.row)))));
+  if (shownAlerts.length === 0) alertsBox.append(el('p', 'muted', 'Nenhuma sala bateu com sequência já salva agora.'));
+  shownAlerts.forEach((alert) => alertsBox.append(alertCard(alert, images.get(tableKey(alert.row)))));
 
   tablesBox.replaceChildren();
-  if (rows.length === 0) tablesBox.append(el('p', 'muted', 'O plugin não está enviando leituras agora.'));
-  rows.forEach((row) => tablesBox.append(tableCard(row, images.get(tableKey(row)))));
+  if (shownRows.length === 0) {
+    tablesBox.append(el('p', 'muted', rows.length === 0 ? 'O plugin não está enviando leituras agora.' : 'Nenhuma mesa deste jogo em leitura agora.'));
+  }
+  shownRows.forEach((row) => tablesBox.append(tableCard(row, images.get(tableKey(row)))));
   return alerts;
 }

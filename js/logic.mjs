@@ -6,6 +6,26 @@ export const STALE_AFTER_MS = 90_000;
 export const SMALL_SEQ_TYPE = 'DT_19_10';
 /** Jogos de painel escuro, lidos pelo plugin; não se misturam com o baccarat. */
 export const DARK_GAMES = ['dragon tiger', 'bac bo'];
+/** Abas de jogo do Ao vivo. Tudo o que não é de painel escuro conta como baccarat. */
+export const GAME_ALL = 'todos';
+export const GAME_BACCARAT = 'baccarat';
+export const GAME_TABS = [
+  { id: GAME_ALL, label: 'Todos' },
+  { id: GAME_BACCARAT, label: 'Baccarat' },
+  { id: 'bac bo', label: 'Bac Bo' },
+  { id: 'dragon tiger', label: 'Dragon Tiger' },
+];
+
+/** Aba de jogo a que a mesa pertence. */
+export function gameGroup(row) {
+  return DARK_GAMES.includes(row.game) ? row.game : GAME_BACCARAT;
+}
+
+/** Mesas (ou avisos, com `pick` devolvendo a mesa) da aba de jogo escolhida. */
+export function inGameTab(items, tab, pick = (item) => item) {
+  return tab === GAME_ALL ? items : items.filter((item) => gameGroup(pick(item)) === tab);
+}
+
 /** Linhas do Big Road. */
 export const ROAD_ROWS = 6;
 

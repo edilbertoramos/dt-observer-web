@@ -1,7 +1,7 @@
 // Liga as telas: login, painel ao vivo (com avisos) e sequências salvas.
 
 import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatchHistory, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
-import { BIG_SEQ_TYPE, filterHistory, fromRegistered, historyPatterns, isStale, newAlertKeys, tableKey } from './logic.mjs';
+import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
 import { SIMULATION_HANDS, simulatedRow } from './simulate.mjs';
 import { renderSequences, resetSequencePaging } from './sequencesView.mjs';
@@ -31,6 +31,9 @@ const LIVE_MIN_KEY = 'dt-observer-live-min-v2';
 if ([...liveMin.options].some((option) => option.value === localStorage.getItem(LIVE_MIN_KEY))) {
   liveMin.value = localStorage.getItem(LIVE_MIN_KEY);
 }
+const LIVE_GAME_KEY = 'dt-observer-live-game';
+const savedGame = localStorage.getItem(LIVE_GAME_KEY);
+let liveGame = GAME_TABS.some((tab) => tab.id === savedGame) ? savedGame : GAME_ALL;
 liveMin.addEventListener('change', () => {
   localStorage.setItem(LIVE_MIN_KEY, liveMin.value);
   if (timer !== null) refreshLive();
@@ -99,6 +102,24 @@ function beep() {
   } catch { /* sem som, o aviso continua na tela */ }
 }
 
+/** Abas de jogo do Ao vivo, com quantas mesas e avisos cada uma tem agora. */
+function drawGameTabs(rows, alerts) {
+  $('live-games').replaceChildren(...GAME_TABS.map((tab) => {
+    const tables = inGameTab(rows, tab.id).length;
+    const matched = inGameTab(alerts, tab.id, (alert) => alert.row).length;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = `${tab.label} ${tables}${matched > 0 ? ` · ${matched} ${matched === 1 ? 'aviso' : 'avisos'}` : ''}`;
+    button.classList.toggle('active', tab.id === liveGame);
+    button.addEventListener('click', () => {
+      liveGame = tab.id;
+      localStorage.setItem(LIVE_GAME_KEY, tab.id);
+      refreshLive();
+    });
+    return button;
+  }));
+}
+
 async function refreshImages(rows) {
   const keys = new Set(rows.map(tableKey));
   for (const key of images.keys()) if (!keys.has(key)) images.delete(key);
@@ -127,9 +148,11 @@ async function refreshLive() {
       rows.map((row) => [{ ...row, server_now: null, updated_at: null }, isStale(row)]),
       imagesSince,
       liveMin.value,
+      liveGame,
     ]);
     if (signature !== drawnSignature) {
-      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { minDigits: Number(liveMin.value) });
+      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { minDigits: Number(liveMin.value), game: liveGame });
+      drawGameTabs(rows, drawnAlerts);
       drawnSignature = signature;
     }
     const alerts = drawnAlerts;
