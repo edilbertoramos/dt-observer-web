@@ -5,10 +5,11 @@ import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime
 import { createRoad } from './road.mjs';
 
 /** "= resultado" comparado com o que já saiu, e o placar de acertos. */
-function comparedStart(row, actual) {
+function comparedStart(row, actual, digits) {
   const line = el('div', 'match-line');
   const compared = compareResult(row.result, actual);
-  line.append('= ', comparedLetters(row.result, compared.marks));
+  // Em destaque: quantas letras iguais antes do padrão.
+  line.append(el('span', 'digits', `${digits} letras iguais`), ' = ', comparedLetters(row.result, compared.marks));
   if (compared.played > 0) {
     line.append(el('span', 'score', ` ${compared.streak} seguidos · acertou ${compared.hits} de ${compared.played}`));
   }
@@ -16,8 +17,7 @@ function comparedStart(row, actual) {
 }
 
 function knownLine(row, actual, before) {
-  const line = comparedStart(row, actual);
-  line.append(` · ${before.length} antes do padrão`);
+  const line = comparedStart(row, actual, before.length);
   const times = row.sightings_count > 1 ? ` · vista ${row.sightings_count}×` : '';
   const where = [row.house, row.game].filter(Boolean).join(' · ');
   line.append(` ${row.is_inverse ? '· inversa ' : ''}${times}${where ? ` · ${where}` : ''} · ${formatDateTime(row.last_seen_at)}`);
@@ -25,10 +25,9 @@ function knownLine(row, actual, before) {
 }
 
 function registeredLine(row, actual, pattern) {
-  const line = comparedStart(row, actual);
-  const digits = row.matched_length - pattern.length;
+  const line = comparedStart(row, actual, row.matched_length - pattern.length);
   const times = row.count > 1 ? ` · ${row.count} cadastros` : '';
-  line.append(` · ${digits} antes do padrão · ${row.seq_type}${times}${row.is_inverse ? ' · inversa' : ''}`);
+  line.append(` · ${row.seq_type}${times}${row.is_inverse ? ' · inversa' : ''}`);
   return line;
 }
 
