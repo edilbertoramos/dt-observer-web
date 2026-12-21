@@ -27,6 +27,7 @@
         <button type="button" data-tab="live" class="active">Ao vivo <span id="alert-count" class="count"></span></button>
         <button type="button" data-tab="sequences">Sequências</button>
         <button type="button" data-tab="history">Histórico</button>
+        <button type="button" data-tab="alerts-log">Últimos avisos</button>
       </nav>
       <span class="spacer"></span>
       <span id="who" class="muted"></span>
@@ -46,6 +47,9 @@
       <section id="alerts" class="grid"></section>
       <h2>Leituras atuais</h2>
       <section id="tables" class="grid"></section>
+    </main>
+
+    <main data-panel="alerts-log" hidden>
       <h2>Últimos avisos</h2>
       <p class="muted">Os 30 últimos avisos que apareceram neste navegador, com a hora em que surgiram.</p>
       <section id="alert-log"></section>
