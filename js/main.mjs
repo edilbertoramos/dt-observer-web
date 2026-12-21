@@ -57,10 +57,24 @@ let drawnSignature = null;
 let drawnAlerts = [];
 let audio = null;
 
+/**
+ * O navegador (no celular principalmente) só deixa a página tocar som depois
+ * de um toque ou clique. No primeiro, o som fica liberado para os avisos.
+ */
+function unlockSound() {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+  } catch { /* sem som, o aviso continua na tela */ }
+}
+document.addEventListener('pointerdown', unlockSound);
+document.addEventListener('keydown', unlockSound);
+
 function beep() {
   if (!soundToggle.checked) return;
   try {
     audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
     BEEP_NOTES_HZ.forEach((hz, index) => {
       const start = audio.currentTime + index * (BEEP_NOTE_SECONDS + BEEP_GAP_SECONDS);
       const end = start + BEEP_NOTE_SECONDS;
