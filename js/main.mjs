@@ -27,6 +27,17 @@ const liveStatus = $('live-status');
 const soundToggle = $('sound');
 const smallToggle = $('include-small');
 const SMALL_KEY = 'dt-observer-include-small';
+/** Mínimo de letras iguais antes do padrão para o aviso; fica guardado no navegador. */
+const liveMin = $('live-min');
+const LIVE_MIN_KEY = 'dt-observer-live-min';
+if ([...liveMin.options].some((option) => option.value === localStorage.getItem(LIVE_MIN_KEY))) {
+  liveMin.value = localStorage.getItem(LIVE_MIN_KEY);
+}
+liveMin.addEventListener('change', () => {
+  localStorage.setItem(LIVE_MIN_KEY, liveMin.value);
+  if (timer !== null) refreshLive();
+});
+
 /** A caixinha do DT 19 só existe na página aberta no próprio computador. */
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 const isLocalPage = LOCAL_HOSTS.includes(window.location.hostname);
@@ -120,9 +131,10 @@ async function refreshLive() {
       rows.map((row) => [{ ...row, server_now: null, updated_at: null }, isStale(row)]),
       imagesSince,
       smallToggle.checked,
+      liveMin.value,
     ]);
     if (signature !== drawnSignature) {
-      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { includeSmall: smallToggle.checked });
+      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { includeSmall: smallToggle.checked, minDigits: Number(liveMin.value) });
       drawnSignature = signature;
     }
     const alerts = drawnAlerts;

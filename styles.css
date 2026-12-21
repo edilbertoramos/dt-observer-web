@@ -99,3 +99,4 @@ input[type=email], input[type=password], input[type=search] { width: 100%; backg
 .match-line .letters { font-size: 18px; }
 .match-line .letters .next { font-size: 30px; padding: 0 8px; margin: 0 5px; border-radius: 6px; outline-width: 3px; vertical-align: middle; }
 .match-line { line-height: 2.2; }
+.check select { background: #0c0f12; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }

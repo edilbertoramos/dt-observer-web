@@ -65,14 +65,21 @@ function isOwnRecord(item, tracked, row) {
 /**
  * Avisos: um por padrão em acompanhamento que já existe nas sequências salvas
  * (`known`) ou no cadastro do app (`registered`). Mesas paradas não avisam.
+ * `minDigits` é o mínimo de letras iguais antes do padrão para valer.
  */
-export function buildAlerts(rows, { includeSmall = false } = {}) {
+export function buildAlerts(rows, { includeSmall = false, minDigits = 0 } = {}) {
   const alerts = [];
   for (const row of rows) {
     if (isStale(row)) continue;
     for (const tracked of list(row.tracked)) {
-      const known = list(tracked.known).filter((item) => !isOwnRecord(item, tracked, row));
-      const registered = list(tracked.registered).filter((item) => includeSmall || item.seq_type !== SMALL_SEQ_TYPE);
+      const patternLength = (tracked.pattern ?? '').length;
+      // Letras iguais antes do padrão: nas salvas, o prefixo guardado; no cadastro, o que bateu menos o padrão.
+      const known = (tracked.before ?? '').length >= minDigits
+        ? list(tracked.known).filter((item) => !isOwnRecord(item, tracked, row))
+        : [];
+      const registered = list(tracked.registered).filter((item) =>
+        (includeSmall || item.seq_type !== SMALL_SEQ_TYPE) && (item.matched_length == null || item.matched_length - patternLength >= minDigits))
+        .sort((a, b) => (b.matched_length ?? 0) - (a.matched_length ?? 0));
       if (known.length === 0 && registered.length === 0) continue;
       alerts.push({
         key: `${tableKey(row)}|${tracked.before ?? ''}|${tracked.pattern ?? ''}`,
@@ -80,9 +87,15 @@ export function buildAlerts(rows, { includeSmall = false } = {}) {
         tracked,
         known,
         registered,
+        digits: Math.max(
+          known.length > 0 ? (tracked.before ?? '').length : 0,
+          ...registered.map((item) => (item.matched_length ?? 0) - patternLength),
+        ),
       });
     }
   }
+  // Quem bateu com mais letras antes do padrão vem primeiro.
+  alerts.sort((a, b) => b.digits - a.digits);
   return alerts;
 }
 
