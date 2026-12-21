@@ -31,17 +31,41 @@ export function dataImage(source, className, alt) {
 
 const COPIED_MS = 1500;
 
+/**
+ * Cópia pelo jeito antigo (campo escondido + comando do navegador), para onde
+ * a área de transferência direta é recusada, como em painéis embutidos.
+ */
+function copyBySelection(text) {
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly', '');
+  field.style.position = 'fixed';
+  field.style.opacity = '0';
+  document.body.appendChild(field);
+  field.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  }
+  field.remove();
+  return copied;
+}
+
 /** Botão que copia `text` para a área de transferência. */
 export function copyButton(text, label = 'Copiar') {
   const button = el('button', 'copy', label);
   button.type = 'button';
   button.addEventListener('click', async () => {
+    let copied = false;
     try {
       await navigator.clipboard.writeText(text);
-      button.textContent = 'Copiado';
+      copied = true;
     } catch {
-      button.textContent = 'Não copiou';
+      copied = copyBySelection(text);
     }
+    button.textContent = copied ? 'Copiado' : 'Não copiou';
     setTimeout(() => { button.textContent = label; }, COPIED_MS);
   });
   return button;
