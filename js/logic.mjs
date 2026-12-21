@@ -2,6 +2,8 @@
 
 /** Sem atualização do plugin por mais que isto, a mesa é mostrada como parada. */
 export const STALE_AFTER_MS = 90_000;
+/** Tipo do cadastro do app para a sequência pequena; fica fora das buscas, a não ser que se peça. */
+export const SMALL_SEQ_TYPE = 'DT_19_10';
 /** Linhas do Big Road. */
 export const ROAD_ROWS = 6;
 
@@ -64,13 +66,13 @@ function isOwnRecord(item, tracked, row) {
  * Avisos: um por padrão em acompanhamento que já existe nas sequências salvas
  * (`known`) ou no cadastro do app (`registered`). Mesas paradas não avisam.
  */
-export function buildAlerts(rows) {
+export function buildAlerts(rows, { includeSmall = false } = {}) {
   const alerts = [];
   for (const row of rows) {
     if (isStale(row)) continue;
     for (const tracked of list(row.tracked)) {
       const known = list(tracked.known).filter((item) => !isOwnRecord(item, tracked, row));
-      const registered = list(tracked.registered);
+      const registered = list(tracked.registered).filter((item) => includeSmall || item.seq_type !== SMALL_SEQ_TYPE);
       if (known.length === 0 && registered.length === 0) continue;
       alerts.push({
         key: `${tableKey(row)}|${tracked.before ?? ''}|${tracked.pattern ?? ''}`,
@@ -180,8 +182,10 @@ export function nextVotes(expectedResults, actual) {
 export const RESULT_LENGTH = 10;
 
 /** Filtro do histórico: mínimo de letras antes do padrão e nome do padrão ('' = todos). */
-export function filterHistory(rows, { minDigits = 0, pattern = '' } = {}) {
-  return rows.filter((row) => row.digits >= minDigits && (pattern === '' || patternName(row.pattern) === pattern));
+export function filterHistory(rows, { minDigits = 0, pattern = '', includeSmall = true } = {}) {
+  return rows.filter((row) => row.digits >= minDigits
+    && (pattern === '' || patternName(row.pattern) === pattern)
+    && (includeSmall || row.seq_type !== SMALL_SEQ_TYPE));
 }
 
 /** Nomes dos padrões presentes no histórico, em ordem. */

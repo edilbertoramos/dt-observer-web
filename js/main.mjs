@@ -19,6 +19,9 @@ const appView = $('app');
 const loginError = $('login-error');
 const liveStatus = $('live-status');
 const soundToggle = $('sound');
+const smallToggle = $('include-small');
+const SMALL_KEY = 'dt-observer-include-small';
+smallToggle.checked = localStorage.getItem(SMALL_KEY) === '1';
 
 /** Imagens por mesa; só as que mudaram são buscadas de novo. */
 const images = new Map();
@@ -61,7 +64,7 @@ async function refreshLive() {
   try {
     const rows = await loadLiveTables();
     await refreshImages(rows);
-    const alerts = renderLive($('alerts'), $('tables'), rows, images);
+    const alerts = renderLive($('alerts'), $('tables'), rows, images, { includeSmall: smallToggle.checked });
     const fresh = newAlertKeys(alerts, seenAlerts);
     if (fresh.length > 0 && !firstLoad) beep();
     seenAlerts = new Set(alerts.map((alert) => alert.key));
@@ -115,6 +118,7 @@ function drawHistory() {
   renderHistory($('history'), filterHistory(historyRows, {
     minDigits: Number.isNaN(minDigits) ? 0 : minDigits,
     pattern: $('history-pattern').value,
+    includeSmall: smallToggle.checked,
   }));
 }
 
@@ -177,6 +181,12 @@ for (const button of document.querySelectorAll('[data-tab]')) button.addEventLis
 
 $('history-min').addEventListener('change', drawHistory);
 $('history-pattern').addEventListener('change', drawHistory);
+
+smallToggle.addEventListener('change', () => {
+  localStorage.setItem(SMALL_KEY, smallToggle.checked ? '1' : '0');
+  drawHistory();
+  if (timer !== null) refreshLive();
+});
 
 let searchTimer = null;
 $('seq-search').addEventListener('input', () => {

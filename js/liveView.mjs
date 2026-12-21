@@ -9,7 +9,7 @@ function comparedStart(row, actual, digits) {
   const line = el('div', 'match-line');
   const compared = compareResult(row.result, actual);
   // Em destaque: quantas letras iguais antes do padrão.
-  line.append(el('span', 'digits', `${digits} letras iguais`), ' = ', comparedLetters(row.result, compared.marks));
+  line.append(el('span', 'digits', `${digits} dígitos`), ' = ', comparedLetters(row.result, compared.marks));
   if (compared.played > 0) {
     line.append(el('span', 'score', ` ${compared.streak} seguidos · acertou ${compared.hits} de ${compared.played}`));
   }
@@ -39,6 +39,20 @@ function matchBlock(title, rows, lineFor, actual) {
 }
 
 const LETTER_NAMES = { D: 'D (vermelho)', T: 'T (azul)' };
+
+/** Em destaque: com quantos dígitos antes do padrão a sequência foi achada (12, 18…). */
+function digitsBlock(alert) {
+  const pattern = alert.tracked.pattern ?? '';
+  const found = new Set([
+    ...alert.known.map(() => (alert.tracked.before ?? '').length),
+    ...alert.registered.map((row) => row.matched_length - pattern.length),
+  ]);
+  const block = el('div', 'digits-box');
+  block.append(el('span', 'next-label', 'Achou com'));
+  [...found].sort((a, b) => b - a).forEach((digits) => block.append(el('span', 'digits big', String(digits))));
+  block.append(el('span', 'next-label', 'dígitos antes do padrão'));
+  return block;
+}
 
 /** O que os registros apontam para a próxima mão. */
 function nextBlock(alert, actual) {
@@ -86,7 +100,7 @@ function alertCard(alert, image) {
   const print = dataImage(image?.panel_image, 'panel-image', 'Print da mesa');
   card.append(print ?? createRoad(alert.row.sequence));
   const actual = alert.tracked.results ?? '';
-  card.append(nextBlock(alert, actual));
+  card.append(digitsBlock(alert), nextBlock(alert, actual));
   const known = matchBlock('Já observada, com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked.before ?? ''), actual);
   const registered = matchBlock('Está no cadastro do app:', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? ''), actual);
   if (known) card.append(known);
@@ -112,8 +126,8 @@ function tableCard(row, image) {
  * @param {HTMLElement} alertsBox
  * @param {HTMLElement} tablesBox
  */
-export function renderLive(alertsBox, tablesBox, rows, images) {
-  const alerts = buildAlerts(rows);
+export function renderLive(alertsBox, tablesBox, rows, images, options) {
+  const alerts = buildAlerts(rows, options);
   alertsBox.replaceChildren();
   if (alerts.length === 0) alertsBox.append(el('p', 'muted', 'Nenhuma sala bateu com sequência já salva agora.'));
   alerts.forEach((alert) => alertsBox.append(alertCard(alert, images.get(tableKey(alert.row)))));

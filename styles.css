@@ -90,3 +90,5 @@ input[type=email], input[type=password], input[type=search] { width: 100%; backg
 .tile-caption { font-size: 13px; color: var(--muted); }
 .digits { display: inline-block; background: var(--player); color: #06162e; border-radius: 6px; padding: 1px 8px; font-weight: 800; font-size: 14px; }
 .match-line { margin-top: 6px; }
+.digits-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.digits.big { font-size: 24px; padding: 2px 12px; }
