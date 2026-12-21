@@ -1,0 +1,126 @@
+// Painel das leituras atuais e avisos de sala que bateu com sequência já salva.
+
+import { buildAlerts, compareResult, isStale, nextVotes, patternName, roomLabel, tableKey } from './logic.mjs';
+import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
+import { createRoad } from './road.mjs';
+
+/** "= resultado" comparado com o que já saiu, e o placar de acertos. */
+function comparedStart(row, actual) {
+  const line = el('div', 'match-line');
+  const compared = compareResult(row.result, actual);
+  line.append('= ', comparedLetters(row.result, compared.marks));
+  if (compared.played > 0) {
+    line.append(el('span', 'score', ` ${compared.streak} seguidos · acertou ${compared.hits} de ${compared.played}`));
+  }
+  return line;
+}
+
+function knownLine(row, actual, before) {
+  const line = comparedStart(row, actual);
+  line.append(` · ${before.length} antes do padrão`);
+  const times = row.sightings_count > 1 ? ` · vista ${row.sightings_count}×` : '';
+  const where = [row.house, row.game].filter(Boolean).join(' · ');
+  line.append(` ${row.is_inverse ? '· inversa ' : ''}${times}${where ? ` · ${where}` : ''} · ${formatDateTime(row.last_seen_at)}`);
+  return line;
+}
+
+function registeredLine(row, actual, pattern) {
+  const line = comparedStart(row, actual);
+  const digits = row.matched_length - pattern.length;
+  const times = row.count > 1 ? ` · ${row.count} cadastros` : '';
+  line.append(` · ${digits} antes do padrão · ${row.seq_type}${times}${row.is_inverse ? ' · inversa' : ''}`);
+  return line;
+}
+
+function matchBlock(title, rows, lineFor, actual) {
+  if (rows.length === 0) return null;
+  const block = el('div', 'match');
+  block.append(el('div', 'match-title', title), ...rows.map((row) => lineFor(row, actual)));
+  return block;
+}
+
+const LETTER_NAMES = { D: 'D (vermelho)', T: 'T (azul)' };
+
+/** O que os registros apontam para a próxima mão. */
+function nextBlock(alert, actual) {
+  const votes = nextVotes([...alert.known, ...alert.registered].map((row) => row.result), actual);
+  const block = el('div', 'next-box');
+  if (votes.D + votes.T === 0) {
+    block.append(el('span', 'muted', 'Os 10 resultados já saíram.'));
+    return block;
+  }
+  block.append(el('span', 'next-label', `Mão ${actual.length + 1} de 10, pelo registrado: `));
+  for (const letter of ['D', 'T']) {
+    if (votes[letter] === 0) continue;
+    const times = votes.D > 0 && votes.T > 0 ? ` ×${votes[letter]}` : '';
+    block.append(el('span', `next-letter ${letter}`, `${LETTER_NAMES[letter]}${times}`));
+  }
+  return block;
+}
+
+function roomHeader(row, image) {
+  const header = el('div', 'room');
+  const name = el('strong', 'room-name', roomLabel(row));
+  header.append(name);
+  if (row.name_text) header.append(copyButton(row.name_text));
+  header.append(el('span', 'muted', `${row.source_title} · mesa ${row.table_position}`));
+  const picture = dataImage(image?.name_image, 'name-image', 'Nome da sala na captura');
+  if (picture) header.append(picture);
+  return header;
+}
+
+function trackedLine(tracked) {
+  const before = tracked.before ?? '';
+  const pattern = tracked.pattern ?? '';
+  const results = tracked.results ?? '';
+  const line = el('div', 'tracked');
+  line.append(el('span', 'badge', patternName(pattern)));
+  line.append(letters(`${before}${pattern}`, [{ from: before.length, to: before.length + pattern.length, className: 'in-pattern' }]));
+  line.append(el('span', 'muted', ` → ${results.length}/10 `));
+  if (results) line.append(letters(results));
+  return line;
+}
+
+function alertCard(alert, image) {
+  const card = el('article', 'card alert');
+  card.append(roomHeader(alert.row, image), trackedLine(alert.tracked));
+  const print = dataImage(image?.panel_image, 'panel-image', 'Print da mesa');
+  card.append(print ?? createRoad(alert.row.sequence));
+  const actual = alert.tracked.results ?? '';
+  card.append(nextBlock(alert, actual));
+  const known = matchBlock('Já observada, com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked.before ?? ''), actual);
+  const registered = matchBlock('Está no cadastro do app:', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? ''), actual);
+  if (known) card.append(known);
+  if (registered) card.append(registered);
+  return card;
+}
+
+function tableCard(row, image) {
+  const stale = isStale(row);
+  const tracked = Array.isArray(row.tracked) ? row.tracked : [];
+  const card = el('article', `card${stale ? ' stale' : ''}${tracked.length > 0 ? ' tracking' : ''}`);
+  card.append(roomHeader(row, image));
+  const status = stale ? `parada desde ${formatClock(row.updated_at)}` : `${row.sequence.length} mãos · mudou às ${formatClock(row.changed_at)}`;
+  card.append(el('div', 'muted', status));
+  if (row.problem) card.append(el('div', 'problem', row.problem));
+  tracked.forEach((item) => card.append(trackedLine(item)));
+  const print = tracked.length > 0 ? dataImage(image?.panel_image, 'panel-image', 'Print da mesa') : null;
+  card.append(print ?? createRoad(row.sequence));
+  return card;
+}
+
+/**
+ * @param {HTMLElement} alertsBox
+ * @param {HTMLElement} tablesBox
+ */
+export function renderLive(alertsBox, tablesBox, rows, images) {
+  const alerts = buildAlerts(rows);
+  alertsBox.replaceChildren();
+  if (alerts.length === 0) alertsBox.append(el('p', 'muted', 'Nenhuma sala bateu com sequência já salva agora.'));
+  alerts.forEach((alert) => alertsBox.append(alertCard(alert, images.get(tableKey(alert.row)))));
+
+  tablesBox.replaceChildren();
+  if (rows.length === 0) tablesBox.append(el('p', 'muted', 'O plugin não está enviando leituras agora.'));
+  rows.forEach((row) => tablesBox.append(tableCard(row, images.get(tableKey(row)))));
+  return alerts;
+}

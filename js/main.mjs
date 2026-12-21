@@ -1,0 +1,194 @@
+// Liga as telas: login, painel ao vivo (com avisos) e sequências salvas.
+
+import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatchHistory, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
+import { filterHistory, historyPatterns, newAlertKeys, tableKey } from './logic.mjs';
+import { renderLive } from './liveView.mjs';
+import { renderSequences } from './sequencesView.mjs';
+import { renderHistory } from './historyView.mjs';
+
+const LIVE_POLL_MS = 5000;
+const SEARCH_DEBOUNCE_MS = 250;
+const BEEP_HZ = 880;
+const BEEP_SECONDS = 0.25;
+const BEEP_VOLUME = 0.15;
+const BASE_TITLE = document.title;
+
+const $ = (id) => document.getElementById(id);
+const loginView = $('login');
+const appView = $('app');
+const loginError = $('login-error');
+const liveStatus = $('live-status');
+const soundToggle = $('sound');
+
+/** Imagens por mesa; só as que mudaram são buscadas de novo. */
+const images = new Map();
+let imagesSince = null;
+let sequences = [];
+let seenAlerts = new Set();
+let firstLoad = true;
+let timer = null;
+let audio = null;
+
+function beep() {
+  if (!soundToggle.checked) return;
+  try {
+    audio ??= new AudioContext();
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.frequency.value = BEEP_HZ;
+    gain.gain.value = BEEP_VOLUME;
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime + BEEP_SECONDS);
+  } catch { /* sem som, o aviso continua na tela */ }
+}
+
+async function refreshImages(rows) {
+  const keys = new Set(rows.map(tableKey));
+  for (const key of images.keys()) if (!keys.has(key)) images.delete(key);
+  const needsAll = rows.some((row) => !images.has(tableKey(row)));
+  const changed = rows.some((row) => imagesSince === null || row.images_at > imagesSince);
+  if (!needsAll && !changed) return;
+  const fresh = await loadLiveImages(needsAll ? null : imagesSince);
+  for (const image of fresh) {
+    images.set(tableKey(image), image);
+    if (imagesSince === null || image.images_at > imagesSince) imagesSince = image.images_at;
+  }
+  for (const row of rows) if (!images.has(tableKey(row))) images.set(tableKey(row), {});
+}
+
+async function refreshLive() {
+  try {
+    const rows = await loadLiveTables();
+    await refreshImages(rows);
+    const alerts = renderLive($('alerts'), $('tables'), rows, images);
+    const fresh = newAlertKeys(alerts, seenAlerts);
+    if (fresh.length > 0 && !firstLoad) beep();
+    seenAlerts = new Set(alerts.map((alert) => alert.key));
+    firstLoad = false;
+    document.title = alerts.length > 0 ? `(${alerts.length}) ${BASE_TITLE}` : BASE_TITLE;
+    $('alert-count').textContent = alerts.length > 0 ? String(alerts.length) : '';
+    liveStatus.textContent = `${rows.length} mesas · atualizado às ${new Date().toLocaleTimeString('pt-BR')}`;
+    liveStatus.classList.remove('problem');
+  } catch (error) {
+    if (error instanceof ForbiddenError) {
+      stopPolling();
+      liveStatus.textContent = 'Esta conta não tem acesso: só moderadores e administradores.';
+    } else {
+      liveStatus.textContent = `Sem conexão com o banco: ${error instanceof Error ? error.message : String(error)}`;
+    }
+    liveStatus.classList.add('problem');
+  }
+}
+
+function stopPolling() {
+  if (timer !== null) clearInterval(timer);
+  timer = null;
+}
+
+function startPolling() {
+  stopPolling();
+  firstLoad = true;
+  refreshLive();
+  timer = setInterval(refreshLive, LIVE_POLL_MS);
+}
+
+function drawSequences() {
+  renderSequences($('seq-tabs'), $('sequences'), $('seq-count'), sequences, $('seq-search').value);
+}
+
+async function openSequences() {
+  $('seq-count').textContent = 'Carregando…';
+  try {
+    sequences = await loadSequences();
+    drawSequences();
+  } catch (error) {
+    $('seq-count').textContent = error instanceof ForbiddenError
+      ? 'Esta conta não tem acesso: só moderadores e administradores.'
+      : `Não carregou: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+
+let historyRows = [];
+function drawHistory() {
+  const minDigits = Number.parseInt($('history-min').value, 10);
+  renderHistory($('history'), filterHistory(historyRows, {
+    minDigits: Number.isNaN(minDigits) ? 0 : minDigits,
+    pattern: $('history-pattern').value,
+  }));
+}
+
+async function openHistory() {
+  const status = $('history-status');
+  status.textContent = 'Carregando…';
+  try {
+    historyRows = await loadMatchHistory();
+    const select = $('history-pattern');
+    const chosen = select.value;
+    select.replaceChildren(new Option('Todos os padrões', ''), ...historyPatterns(historyRows).map((name) => new Option(name, name)));
+    select.value = [...select.options].some((option) => option.value === chosen) ? chosen : '';
+    drawHistory();
+    status.textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR')}`;
+  } catch (error) {
+    status.textContent = error instanceof ForbiddenError
+      ? 'Esta conta não tem acesso: só moderadores e administradores.'
+      : `Não carregou: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+
+function showTab(name) {
+  for (const button of document.querySelectorAll('[data-tab]')) button.classList.toggle('active', button.dataset.tab === name);
+  for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
+  if (name === 'sequences') openSequences();
+  if (name === 'history') openHistory();
+}
+
+function showSession(email) {
+  loginView.hidden = email !== null;
+  appView.hidden = email === null;
+  $('who').textContent = email ?? '';
+  if (email === null) {
+    stopPolling();
+    images.clear();
+    imagesSince = null;
+    return;
+  }
+  showTab('live');
+  startPolling();
+}
+
+$('login-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  loginError.textContent = '';
+  const button = $('login-button');
+  button.disabled = true;
+  try {
+    await signIn($('email').value.trim(), $('password').value);
+    $('password').value = '';
+  } catch (error) {
+    loginError.textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('logout').addEventListener('click', () => { signOut().catch(() => {}); });
+for (const button of document.querySelectorAll('[data-tab]')) button.addEventListener('click', () => showTab(button.dataset.tab));
+
+$('history-min').addEventListener('change', drawHistory);
+$('history-pattern').addEventListener('change', drawHistory);
+
+let searchTimer = null;
+$('seq-search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(drawSequences, SEARCH_DEBOUNCE_MS);
+});
+
+let shownEmail;
+function onEmail(email) {
+  if (email === shownEmail) return;
+  shownEmail = email;
+  showSession(email);
+}
+onSessionChange(onEmail);
+currentEmail().then(onEmail);

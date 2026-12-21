@@ -1,0 +1,217 @@
+// Regras puras do painel web: sem DOM e sem rede, para poderem ser testadas.
+
+/** Sem atualização do plugin por mais que isto, a mesa é mostrada como parada. */
+export const STALE_AFTER_MS = 90_000;
+/** Linhas do Big Road. */
+export const ROAD_ROWS = 6;
+
+const PATTERN_NAMES = {
+  DDDTTTD: '3-3-1',
+  DDDTDDDT: '3-1-3-1',
+  DDTTDT: '2-2-1-1',
+  DDDTDT: '3-1-1-1',
+  DDTTDDTD: '2-2-2-1-1',
+  DDTDT: '2-1-1-1',
+  DDTDDTDDTDT: '2-1-2-1-2-1-1-1',
+};
+
+/** Troca D por T e T por D. */
+export function invert(sequence) {
+  return [...sequence].map((letter) => (letter === 'D' ? 'T' : letter === 'T' ? 'D' : letter)).join('');
+}
+
+/** Nome do padrão (3-3-1…) a partir das letras, na direta ou na inversa. */
+export function patternName(suffix) {
+  return PATTERN_NAMES[suffix] ?? PATTERN_NAMES[invert(suffix)] ?? suffix;
+}
+
+export function tableKey(row) {
+  return `${row.observer_id}|${row.source_key}|${row.table_position}`;
+}
+
+/** Nome da sala lido pelo plugin; sem ele, a posição da mesa na aba. */
+export function roomLabel(row) {
+  return row.name_text ? row.name_text : `Mesa ${row.table_position}`;
+}
+
+/** A mesa está parada quando o plugin não a atualiza há mais de STALE_AFTER_MS. */
+export function isStale(row) {
+  const now = Date.parse(row.server_now);
+  const updated = Date.parse(row.updated_at);
+  if (Number.isNaN(now) || Number.isNaN(updated)) return true;
+  return now - updated > STALE_AFTER_MS;
+}
+
+function list(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+/**
+ * Registro salvo há menos que isto, com os mesmos resultados da mesa, é a
+ * própria mesa: ou ela acabou de completar os 10, ou a mesma sala está aberta
+ * em outra aba e a outra leitura salvou alguns segundos antes.
+ */
+export const OWN_RECORD_WINDOW_MS = 5 * 60_000;
+
+function isOwnRecord(item, tracked, row) {
+  if (item.is_inverse) return false;
+  if (!String(item.result ?? '').startsWith(tracked.results ?? '')) return false;
+  const age = Date.parse(row.server_now) - Date.parse(item.last_seen_at);
+  return !Number.isNaN(age) && age < OWN_RECORD_WINDOW_MS;
+}
+
+/**
+ * Avisos: um por padrão em acompanhamento que já existe nas sequências salvas
+ * (`known`) ou no cadastro do app (`registered`). Mesas paradas não avisam.
+ */
+export function buildAlerts(rows) {
+  const alerts = [];
+  for (const row of rows) {
+    if (isStale(row)) continue;
+    for (const tracked of list(row.tracked)) {
+      const known = list(tracked.known).filter((item) => !isOwnRecord(item, tracked, row));
+      const registered = list(tracked.registered);
+      if (known.length === 0 && registered.length === 0) continue;
+      alerts.push({
+        key: `${tableKey(row)}|${tracked.before ?? ''}|${tracked.pattern ?? ''}`,
+        row,
+        tracked,
+        known,
+        registered,
+      });
+    }
+  }
+  return alerts;
+}
+
+/** Chaves de avisos que não estavam em `seen`. */
+export function newAlertKeys(alerts, seen) {
+  return alerts.map((alert) => alert.key).filter((key) => !seen.has(key));
+}
+
+/**
+ * Posição de cada letra no Big Road: cada sequência de letras iguais desce uma
+ * coluna; quando encontra o fundo ou uma casa ocupada, segue para a direita.
+ * @returns {{ col: number, row: number, letter: string }[]}
+ */
+export function roadCells(sequence, rows = ROAD_ROWS) {
+  const taken = new Set();
+  const cells = [];
+  let startCol = -1;
+  let col = 0;
+  let row = 0;
+  let previous = '';
+  // Depois de virar para a direita, a sequência não volta a descer.
+  let turned = false;
+  for (const letter of sequence) {
+    if (letter !== 'D' && letter !== 'T') continue;
+    if (letter !== previous) {
+      startCol += 1;
+      col = startCol;
+      row = 0;
+      turned = false;
+    } else if (!turned && row + 1 < rows && !taken.has(`${col},${row + 1}`)) {
+      row += 1;
+    } else {
+      col += 1;
+      turned = true;
+    }
+    taken.add(`${col},${row}`);
+    cells.push({ col, row, letter });
+    previous = letter;
+  }
+  return cells;
+}
+
+/** Filtra as sequências salvas pelo texto digitado (letras, casa ou jogo). */
+export function filterSequences(sequences, text) {
+  const query = text.trim().toUpperCase();
+  if (!query) return sequences;
+  return sequences.filter((item) => {
+    const full = `${item.before}${item.pattern}`;
+    return full.includes(query) || item.result.includes(query)
+      || `${item.house} ${item.game}`.toUpperCase().includes(query);
+  });
+}
+
+/** Agrupa por padrão (direta e inversa juntas), do mais frequente ao menos. */
+export function groupByPattern(sequences) {
+  const groups = new Map();
+  for (const item of sequences) {
+    const name = patternName(item.pattern);
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(item);
+  }
+  return [...groups.entries()]
+    .map(([name, items]) => ({ name, items }))
+    .sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+}
+
+/**
+ * Compara um resultado registrado com o que já saiu na mesa.
+ * `marks[i]` diz se a letra i bateu; `streak` são os acertos seguidos desde a
+ * primeira mão; `next` é a letra registrada para a
+ * próxima mão ('' quando os resultados acabaram).
+ */
+export function compareResult(expected, actual) {
+  const marks = [...actual].slice(0, expected.length).map((letter, index) => letter === expected[index]);
+  const firstMiss = marks.indexOf(false);
+  return {
+    marks,
+    hits: marks.filter(Boolean).length,
+    // Acertos seguidos desde a primeira mão depois do padrão.
+    streak: firstMiss === -1 ? marks.length : firstMiss,
+    played: marks.length,
+    next: expected[marks.length] ?? '',
+  };
+}
+
+/** Quantos registros apontam D e quantos apontam T para a próxima mão. */
+export function nextVotes(expectedResults, actual) {
+  const votes = { D: 0, T: 0 };
+  for (const expected of expectedResults) {
+    const { next } = compareResult(expected, actual);
+    if (next === 'D' || next === 'T') votes[next] += 1;
+  }
+  return votes;
+}
+
+/** Mãos acompanhadas depois de cada padrão. */
+export const RESULT_LENGTH = 10;
+
+/** Filtro do histórico: mínimo de letras antes do padrão e nome do padrão ('' = todos). */
+export function filterHistory(rows, { minDigits = 0, pattern = '' } = {}) {
+  return rows.filter((row) => row.digits >= minDigits && (pattern === '' || patternName(row.pattern) === pattern));
+}
+
+/** Nomes dos padrões presentes no histórico, em ordem. */
+export function historyPatterns(rows) {
+  return [...new Set(rows.map((row) => patternName(row.pattern)))].sort();
+}
+
+/**
+ * Resumo do histórico de acertos: casos por número de acertos seguidos e por
+ * acertos no total (0 a 10), acerto em cada mão e a maior sequência.
+ */
+export function summarizeHistory(rows) {
+  const total = rows.length;
+  const streaks = Array.from({ length: RESULT_LENGTH + 1 }, (_, streak) => ({
+    streak,
+    cases: 0,
+  }));
+  for (const row of rows) streaks[Math.max(0, Math.min(RESULT_LENGTH, row.streak))].cases += 1;
+  const hitCounts = Array.from({ length: RESULT_LENGTH + 1 }, (_, count) => ({ count, cases: 0 }));
+  for (const row of rows) hitCounts[Math.max(0, Math.min(RESULT_LENGTH, row.hits))].cases += 1;
+  // Em quantos casos cada uma das 10 mãos bateu com o cadastrado.
+  const perHand = Array.from({ length: RESULT_LENGTH }, (_, index) => ({
+    hand: index + 1,
+    cases: rows.filter((row) => (row.expected ?? '')[index] !== undefined && row.expected[index] === (row.actual ?? '')[index]).length,
+  }));
+  return {
+    total,
+    streaks,
+    hitCounts,
+    perHand,
+    bestStreak: rows.reduce((best, row) => Math.max(best, row.streak), 0),
+  };
+}

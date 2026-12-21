@@ -1,0 +1,86 @@
+// Aba Histórico: como o cadastro do app se saiu nas sequências já observadas.
+
+import { RESULT_LENGTH, compareResult, patternName, summarizeHistory } from './logic.mjs';
+import { comparedLetters, el, formatDateTime } from './dom.mjs';
+
+const PERCENT = 100;
+
+function times(count) {
+  return count === 1 ? '1 vez' : `${count} vezes`;
+}
+
+function percent(part, total) {
+  return total === 0 ? '0%' : `${Math.round((part / total) * PERCENT)}%`;
+}
+
+/** Barras: cada linha é quantas vezes aquilo aconteceu, do total de vezes. */
+function barChart(items, total) {
+  const chart = el('div', 'chart');
+  for (const item of items) {
+    const row = el('div', 'chart-row');
+    const track = el('div', 'chart-track');
+    const bar = el('div', 'chart-bar');
+    bar.style.width = `${total === 0 ? 0 : (item.cases / total) * PERCENT}%`;
+    track.append(bar);
+    row.append(
+      el('span', 'chart-label', item.label),
+      track,
+      el('span', `chart-value${item.cases === 0 ? ' zero' : ''}`, `${times(item.cases)} · ${percent(item.cases, total)}`),
+    );
+    chart.append(row);
+  }
+  return chart;
+}
+
+/** O que é, em letra pequena, e o número grande embaixo. */
+function tile(caption, value) {
+  const node = el('div', 'tile');
+  node.append(el('div', 'tile-caption', caption), el('div', 'tile-value', value));
+  return node;
+}
+
+function streakLabel(streak) {
+  if (streak === 0) return 'Errou já a 1ª mão';
+  if (streak === RESULT_LENGTH) return 'Acertou as 10';
+  return `Acertou ${streak} e errou a ${streak + 1}ª`;
+}
+
+function logRow(item) {
+  const row = el('div', 'seq-row');
+  const compared = compareResult(item.expected, item.actual);
+  row.append(el('span', 'badge', patternName(item.pattern)), comparedLetters(item.expected, compared.marks));
+  row.append(el('span', 'score', ` ${item.streak} seguidos · acertou ${item.hits} de ${RESULT_LENGTH}`));
+  row.append(el('span', 'muted', ` · ${item.digits} antes do padrão · ${item.seq_type}${item.is_inverse ? ' · inversa' : ''} · ${formatDateTime(item.observed_at)}`));
+  return row;
+}
+
+export function renderHistory(box, rows) {
+  box.replaceChildren();
+  if (rows.length === 0) {
+    box.append(el('p', 'muted', 'Nenhum caso com esse filtro.'));
+    return;
+  }
+  const summary = summarizeHistory(rows);
+  const total = summary.total;
+  const firstHand = summary.perHand[0].cases;
+  const tiles = el('div', 'tiles');
+  tiles.append(
+    tile('Bateu com o cadastro', times(total)),
+    tile('Acertou a 1ª mão', `${times(firstHand)} de ${total}`),
+    tile('Maior sequência de acertos', summary.bestStreak === 1 ? '1 mão' : `${summary.bestStreak} mãos`),
+  );
+  box.append(
+    tiles,
+    el('h3', '', 'Até onde acertou sem errar'),
+    el('p', 'muted', `Das ${times(total)} que bateu, onde veio o primeiro erro.`),
+    barChart(summary.streaks.map((item) => ({ label: streakLabel(item.streak), cases: item.cases })), total),
+    el('h3', '', 'Quantas das 10 mãos acertou'),
+    el('p', 'muted', 'Contando todas as 10 mãos, mesmo depois de errar.'),
+    barChart(summary.hitCounts.map((item) => ({ label: `${item.count} de ${RESULT_LENGTH}`, cases: item.cases })), total),
+    el('h3', '', 'Acerto em cada mão'),
+    el('p', 'muted', 'Em quantas vezes o cadastro acertou a 1ª mão, a 2ª, a 3ª…'),
+    barChart(summary.perHand.map((item) => ({ label: `${item.hand}ª mão`, cases: item.cases })), total),
+    el('h3', '', 'Registro de cada caso'),
+    ...rows.map(logRow),
+  );
+}

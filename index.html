@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>DT Observer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="login" hidden>
+    <form id="login-form" class="login-box">
+      <h1>DT Observer</h1>
+      <p class="muted">Entre com a mesma conta do app. Só moderadores e administradores veem o painel.</p>
+      <label>E-mail <input id="email" type="email" autocomplete="username" required></label>
+      <label>Senha <input id="password" type="password" autocomplete="current-password" required></label>
+      <button id="login-button" type="submit">Entrar</button>
+      <p id="login-error" class="problem" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="app" hidden>
+    <header class="top">
+      <strong>DT Observer</strong>
+      <nav>
+        <button type="button" data-tab="live" class="active">Ao vivo <span id="alert-count" class="count"></span></button>
+        <button type="button" data-tab="sequences">Sequências</button>
+        <button type="button" data-tab="history">Histórico</button>
+      </nav>
+      <span class="spacer"></span>
+      <span id="who" class="muted"></span>
+      <button type="button" id="logout">Sair</button>
+    </header>
+
+    <main data-panel="live">
+      <div class="bar">
+        <span id="live-status" class="muted" role="status">Carregando…</span>
+        <label class="check"><input id="sound" type="checkbox" checked> Som no aviso</label>
+      </div>
+      <h2>Avisos</h2>
+      <section id="alerts" class="grid"></section>
+      <h2>Leituras atuais</h2>
+      <section id="tables" class="grid"></section>
+    </main>
+
+    <main data-panel="sequences" hidden>
+      <div class="bar">
+        <input id="seq-search" type="search" placeholder="Filtrar por letras, casa ou jogo" autocomplete="off">
+        <span id="seq-count" class="muted" role="status"></span>
+      </div>
+      <p class="muted">Cada sequência: antes e padrão juntos (padrão com fundo amarelo) = os 10 resultados (bolas cheias).</p>
+      <nav id="seq-tabs" class="subtabs"></nav>
+      <div id="sequences" class="grid"></div>
+    </main>
+    <main data-panel="history" hidden>
+      <div class="bar">
+        <h2>Acertos do cadastro do app</h2>
+        <span id="history-status" class="muted" role="status"></span>
+      </div>
+      <div class="filters">
+        <label>Mínimo de letras antes do padrão <select id="history-min"><option value="15" selected>15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option></select></label>
+        <label>Padrão <select id="history-pattern"><option value="">Todos os padrões</option></select></label>
+      </div>
+      <div id="history"></div>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.mjs"></script>
+</body>
+</html>
