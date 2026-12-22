@@ -24,13 +24,16 @@ export function coverageBox(sequences, name) {
   const head = el('tr');
   head.append(...COLUMNS.map(([label]) => el('th', '', label)));
   table.append(head);
-  for (const row of patternCoverage(sequences, name)) {
+  const { rows, invalid } = patternCoverage(sequences, name);
+  for (const row of rows) {
     const line = el('tr');
     line.append(...COLUMNS.map(([label, value]) => el('td', label === 'Cobertura' ? 'share' : '', value(row))));
     table.append(line);
   }
   const scroll = el('div', 'coverage-scroll');
   scroll.append(table);
-  box.append(scroll, el('p', 'muted', 'Alcance: sequências com aquele tamanho mais as maiores cortadas para ele (só quando o corte começa com dois dígitos diferentes); repetida e inversa contam uma vez. Possíveis: o que precisa existir para cobrir tudo. Só bacará e cadastro DT 23.'));
+  box.append(scroll);
+  if (invalid > 0) box.append(el('p', 'coverage-invalid', `Fora da regra dos dígitos fixos antes do padrão: ${number.format(invalid)} (não entram na conta).`));
+  box.append(el('p', 'muted', 'Alcance: sequências com aquele tamanho mais as maiores cortadas para ele (só quando o corte começa com dois dígitos diferentes); repetida e inversa contam uma vez. Cada sequência é conferida: dígitos fixos antes do padrão e 1º diferente do 2º. Possíveis: o que precisa existir para cobrir tudo. Só bacará e cadastro DT 23.'));
   return box;
 }

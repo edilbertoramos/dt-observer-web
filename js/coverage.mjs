@@ -20,23 +20,38 @@ const COVERAGE_GAME = 'baccarat';
  * (uma escolha a menos). A inversa não soma: a mesma sequência cobre as duas.
  */
 export function possibleCount(name, digits) {
-  const lead = LEAD_IN_BY_PATTERN[name] ?? LEAD_IN;
-  return 2 ** Math.max(0, digits - lead - 1);
+  return 2 ** Math.max(0, digits - requiredLead(name).length - 1);
+}
+
+/**
+ * Entrada de um padrão que começa por D: letras alternadas terminando em T
+ * (`T` no 3-3-1 e no 3-1-3-1, `TDT` nos outros).
+ */
+export function requiredLead(name) {
+  const length = LEAD_IN_BY_PATTERN[name] ?? LEAD_IN;
+  return Array.from({ length }, (_, index) => ((length - 1 - index) % 2 === 0 ? 'T' : 'D')).join('');
 }
 
 /**
  * Cobertura de um padrão, por tamanho. `exact` conta as sequências com
  * exatamente aquele tamanho; `reach` soma as maiores cortadas para ele, quando
  * o corte começa com duas letras diferentes. Repetida e inversa contam uma vez.
+ * Sequência sem a entrada certa antes do padrão não entra: vai em `invalid`.
  */
 export function patternCoverage(sequences, name) {
   const sets = COVERAGE_DIGITS.map(() => ({ exact: new Set(), reach: new Set() }));
+  const lead = requiredLead(name);
+  let invalid = 0;
   for (const item of sequences) {
     const pattern = item.pattern ?? '';
     if (patternName(pattern) !== name) continue;
     if (item.house !== REGISTERED_HOUSE && item.game !== COVERAGE_GAME) continue;
     const before = item.before ?? '';
     const direct = pattern.startsWith('D') ? before : invert(before);
+    if (!direct.endsWith(lead)) {
+      invalid += 1;
+      continue;
+    }
     COVERAGE_DIGITS.forEach((digits, index) => {
       if (direct.length < digits) return;
       const cut = direct.slice(direct.length - digits);
@@ -45,9 +60,10 @@ export function patternCoverage(sequences, name) {
       if (direct.length === digits) sets[index].exact.add(cut);
     });
   }
-  return COVERAGE_DIGITS.map((digits, index) => {
+  const rows = COVERAGE_DIGITS.map((digits, index) => {
     const possible = possibleCount(name, digits);
     const reach = sets[index].reach.size;
     return { digits, exact: sets[index].exact.size, reach, possible, missing: possible - reach, share: reach / possible };
   });
+  return { rows, invalid };
 }
