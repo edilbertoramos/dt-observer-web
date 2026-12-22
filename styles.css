@@ -103,3 +103,25 @@ input[type=email], input[type=password], input[type=search] { width: 100%; backg
 .origins { grid-column: 1 / -1; margin: 0; }
 
 .log-line { margin: 6px 0; font-size: 14px; }
+
+details.case > summary { cursor: pointer; list-style: none; }
+details.case > summary::-webkit-details-marker { display: none; }
+details.case > summary::before { content: '▸ '; color: var(--muted); }
+details.case[open] > summary::before { content: '▾ '; }
+.case-detail { padding: 8px 0 14px 18px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.case-title { font-weight: 700; font-size: 13px; margin: 10px 0 4px; }
+.case-line { white-space: nowrap; }
+.case-line .letters { white-space: pre; overflow-wrap: normal; font-size: 15px; }
+.case-label { display: inline-block; width: 96px; color: var(--muted); font-size: 13px; }
+.letters .same { background: #2a3442; border-radius: 2px; }
+.hands { border-collapse: collapse; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+.hands th, .hands td { border: 1px solid var(--line); padding: 3px 9px; text-align: center; }
+.hands th { color: var(--muted); font-weight: 400; font-size: 12px; }
+.hands th.side { text-align: left; }
+.hands td.letter.D { color: var(--banker); font-weight: 700; }
+.hands td.letter.T { color: var(--player); font-weight: 700; }
+.hands td.ok { background: #1f5f33; color: #fff; }
+.hands td.no { background: #7a2222; color: #fff; }
+.case-label { width: 130px; }
+.match-compare { margin: 2px 0 10px; overflow-x: auto; }
+.match-line .case-line .letters, .match-compare .letters { font-size: 14px; }

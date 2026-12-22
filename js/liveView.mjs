@@ -1,5 +1,6 @@
 // Painel das leituras atuais e avisos de sala que bateu com sequência já salva.
 
+import { sequenceComparison } from './historyDetailView.mjs';
 import { GAME_ALL, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey } from './logic.mjs';
 import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
 import { createRoad } from './road.mjs';
@@ -31,10 +32,24 @@ function registeredLine(row, actual, pattern) {
   return line;
 }
 
-function matchBlock(title, rows, lineFor, actual) {
+/** Mesa e sequência achada alinhadas, com os dígitos que bateram marcados. */
+function compareBlock(tracked, row, digits, label) {
+  const block = el('div', 'match-compare');
+  block.append(...sequenceComparison({
+    sequence: `${tracked.before ?? ''}${tracked.pattern ?? ''}`,
+    pattern: tracked.pattern ?? '',
+    digits,
+    is_inverse: row.is_inverse === true,
+    expected: row.result,
+    actual: tracked.results ?? '',
+  }, label));
+  return block;
+}
+
+function matchBlock(title, rows, lineFor, actual, compareFor) {
   if (rows.length === 0) return null;
   const block = el('div', 'match');
-  block.append(el('div', 'match-title', title), ...rows.map((row) => lineFor(row, actual)));
+  block.append(el('div', 'match-title', title), ...rows.flatMap((row) => [lineFor(row, actual), compareFor(row)]));
   return block;
 }
 
@@ -100,8 +115,10 @@ function alertCard(alert, image) {
   card.append(print ?? createRoad(alert.row.sequence));
   const actual = alert.tracked.results ?? '';
   card.append(digitsBlock(alert), nextBlock(alert, actual));
-  const known = matchBlock('Já observada, com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked.before ?? ''), actual);
-  const registered = matchBlock('Está no cadastro do app:', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? ''), actual);
+  const known = matchBlock('Já observada, com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked.before ?? ''), actual,
+    (row) => compareBlock(alert.tracked, row, (alert.tracked.before ?? '').length, 'Salva'));
+  const registered = matchBlock('Está no cadastro do app:', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? ''), actual,
+    (row) => compareBlock(alert.tracked, row, (row.matched_length ?? 0) - (alert.tracked.pattern ?? '').length, 'Cadastro'));
   if (known) card.append(known);
   if (registered) card.append(registered);
   return card;

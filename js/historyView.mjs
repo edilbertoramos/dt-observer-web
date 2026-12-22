@@ -2,6 +2,7 @@
 
 import { RESULT_LENGTH, compareResult, patternName, summarizeHistory } from './logic.mjs';
 import { comparedLetters, el, formatDateTime } from './dom.mjs';
+import { caseDetail } from './historyDetailView.mjs';
 
 const PERCENT = 100;
 
@@ -45,12 +46,22 @@ function streakLabel(streak) {
   return `Acertou ${streak} e errou a ${streak + 1}ª`;
 }
 
-function logRow(item) {
-  const row = el('div', 'seq-row');
+function logSummary(item) {
+  const row = el('summary', 'seq-row');
   const compared = compareResult(item.expected, item.actual);
   row.append(el('span', 'badge', patternName(item.pattern)), comparedLetters(item.expected, compared.marks));
   row.append(el('span', 'score', ` ${item.streak} seguidos · acertou ${item.hits} de ${RESULT_LENGTH}`));
   row.append(el('span', 'muted', ` · ${item.digits} antes do padrão · ${item.seq_type}${item.is_inverse ? ' · inversa' : ''} · ${formatDateTime(item.observed_at)}`));
+  return row;
+}
+
+function logRow(item) {
+  const row = el('details', 'case');
+  row.append(logSummary(item));
+  // O detalhe só é montado quando o caso é aberto: a lista pode ter milhares.
+  row.addEventListener('toggle', () => {
+    if (row.open && row.childElementCount === 1) row.append(caseDetail(item));
+  });
   return row;
 }
 

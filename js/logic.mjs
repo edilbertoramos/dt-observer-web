@@ -288,6 +288,36 @@ export function filterHistory(rows, { minDigits = 0, pattern = '' } = {}) {
     && !DARK_GAMES.includes(row.game));
 }
 
+/**
+ * Detalhe de um caso do histórico: o que a mesa tinha, o trecho que bateu com o
+ * cadastro e a comparação mão a mão. Devolve null quando o banco não mandou a
+ * sequência observada.
+ */
+export function historyDetail(item) {
+  const sequence = item.sequence ?? '';
+  const pattern = item.pattern ?? '';
+  const matchedLength = item.digits + pattern.length;
+  if (sequence.length < matchedLength || matchedLength <= 0) return null;
+  const matched = sequence.slice(sequence.length - matchedLength);
+  const flip = (letters) => (item.is_inverse ? invert(letters) : letters);
+  return {
+    // Letras da mesa antes do trecho que bateu.
+    unmatched: sequence.slice(0, sequence.length - matchedLength),
+    // Na mesa: as letras iguais antes do padrão, e o padrão.
+    matchedBefore: matched.slice(0, item.digits),
+    pattern,
+    // No cadastro, como está escrito lá (na inversa, com as letras trocadas).
+    registeredPrefix: flip(matched),
+    registeredResult: flip(item.expected),
+    hands: [...item.expected].map((expected, index) => ({
+      hand: index + 1,
+      expected,
+      actual: item.actual[index] ?? '',
+      hit: item.actual[index] === expected,
+    })),
+  };
+}
+
 /** Nomes dos padrões presentes no histórico, em ordem. */
 export function historyPatterns(rows) {
   return [...new Set(rows.map((row) => patternName(row.pattern)))].sort();
