@@ -127,3 +127,4 @@ details.case[open] > summary::before { content: '▾ '; }
 .match-line .case-line .letters, .match-compare .letters { font-size: 14px; }
 .compare-road { margin: 6px 0; }
 .case-label.wide { display: block; width: auto; margin-bottom: 3px; }
+.road-name { text-transform: uppercase; font-weight: 800; color: var(--text); letter-spacing: .5px; }

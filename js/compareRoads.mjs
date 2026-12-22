@@ -7,9 +7,11 @@ import { el } from './dom.mjs';
 import { createRoad } from './road.mjs';
 
 /** Um gráfico com o seu título em cima. */
-function titledRoad(title, road) {
+function titledRoad(name, title, road) {
   const box = el('div', 'compare-road');
-  box.append(el('div', 'case-label wide', title), road);
+  const heading = el('div', 'case-label wide');
+  heading.append(el('strong', 'road-name', name), title);
+  box.append(heading, road);
   return box;
 }
 
@@ -33,9 +35,9 @@ export function compareRoads({ table, from, to, prefix, result, patternLength, l
   const shared = { fit: true, minCols: align.cols };
   const block = el('div', 'match-compare');
   block.append(
-    titledRoad(`Mesa: ${to - patternLength} letras antes do padrão · bateram ${digits}`,
+    titledRoad('Mesa', `: ${to - patternLength} letras antes do padrão · bateram ${digits}`,
       createRoad(table, { ...shared, shift: align.tableShift, tintFrom: from, tintTo: to, filledFrom: to })),
-    titledRoad(`${label}: ${prefix.length - patternLength} letras antes do padrão${extra > 0 ? ` · bateram ${digits}` : ''}, o padrão e ${result.length} resultados${inverse ? ' · inversa, desenhada com as cores da mesa' : ''}`,
+    titledRoad(label, `: ${prefix.length - patternLength} letras antes do padrão${extra > 0 ? ` · bateram ${digits}` : ''}, o padrão e ${result.length} resultados${inverse ? ' · inversa, desenhada com as cores da mesa' : ''}`,
       createRoad(found, { ...shared, shift: align.foundShift, tintFrom: extra, tintTo: prefix.length, filledFrom: prefix.length })),
   );
   return block;
