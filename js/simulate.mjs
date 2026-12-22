@@ -11,14 +11,18 @@ const ACTUAL_RESULT = 'TDDTTTDDDT';
 /** Segunda sequência do "cadastro", que bate com menos letras e discorda da primeira em algumas mãos. */
 const SECOND_RESULT = 'TDDDTTDTDT';
 const SECOND_DIGITS = 15;
+/** Letras antes do padrão na mesa curta, menos que as do "cadastro". */
+const SHORT_DIGITS = 15;
 
 /** Mãos que a simulação mostra; depois da última o aviso some, como no real. */
 export const SIMULATION_HANDS = ACTUAL_RESULT.length;
 
-/** Mesa de mentira com `hands` resultados já saídos depois do padrão; `double` faz bater com duas sequências. */
-export function simulatedRow(hands, now = new Date(), { double = false } = {}) {
+/** Mesa de mentira com `hands` resultados já saídos depois do padrão; `double` faz bater com duas sequências; `short` faz a mesa ter menos letras que a sequência do cadastro. */
+export function simulatedRow(hands, now = new Date(), { double = false, short = false } = {}) {
   const stamp = now.toISOString();
   const results = ACTUAL_RESULT.slice(0, hands);
+  // Mesa curta: só as últimas SHORT_DIGITS letras antes do padrão, e nada mais antigo.
+  const before = short ? BEFORE.slice(-SHORT_DIGITS) : BEFORE;
   return {
     observer_id: 'simulacao',
     source_key: 'simulacao',
@@ -30,10 +34,10 @@ export function simulatedRow(hands, now = new Date(), { double = false } = {}) {
     updated_at: stamp,
     changed_at: stamp,
     images_at: null,
-    sequence: `${EARLIER}${BEFORE}${PATTERN}${results}`,
+    sequence: `${short ? '' : EARLIER}${before}${PATTERN}${results}`,
     tracked: [{
       pattern: PATTERN,
-      before: BEFORE,
+      before: short ? '' : BEFORE,
       results,
       known: [],
       registered: [{
@@ -41,7 +45,9 @@ export function simulatedRow(hands, now = new Date(), { double = false } = {}) {
         seq_type: 'DT_23_10',
         status: 'pending',
         is_inverse: false,
-        matched_length: BEFORE.length + PATTERN.length,
+        matched_length: before.length + PATTERN.length,
+        prefix_length: BEFORE.length + PATTERN.length,
+        prefix: `${BEFORE}${PATTERN}`,
         count: 1,
       }, ...(double ? [{
         result: SECOND_RESULT,

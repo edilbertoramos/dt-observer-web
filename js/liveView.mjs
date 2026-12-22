@@ -1,6 +1,7 @@
 // Painel das leituras atuais e avisos de sala que bateu com sequência já salva.
 
-import { GAME_ALL, alignRoads, matchRange, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey } from './logic.mjs';
+import { compareRoads } from './compareRoads.mjs';
+import { GAME_ALL, matchRange, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey } from './logic.mjs';
 import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
 import { createRoad } from './road.mjs';
 
@@ -27,38 +28,27 @@ function knownLine(row, actual, before) {
 function registeredLine(row, actual, pattern) {
   const line = comparedStart(row, actual, row.matched_length - pattern.length);
   const times = row.count > 1 ? ` · ${row.count} cadastros` : '';
-  line.append(` · ${row.seq_type}${times}${row.is_inverse ? ' · inversa' : ''}`);
+  const longer = (row.prefix_length ?? 0) > row.matched_length ? ` · cadastro tem ${row.prefix_length - pattern.length} antes do padrão` : '';
+  line.append(` · ${row.seq_type}${times}${row.is_inverse ? ' · inversa' : ''}${longer}`);
   return line;
 }
 
-/** Um gráfico com o seu título em cima. */
-function titledRoad(title, road) {
-  const box = el('div', 'compare-road');
-  box.append(el('div', 'case-label wide', title), road);
-  return box;
-}
-
-/**
- * Gráfico inteiro da mesa e gráfico inteiro da sequência achada, um embaixo do
- * outro: em amarelo, o trecho que bateu; as bolas cheias são os resultados
- * depois do padrão.
- */
+/** Gráfico da mesa e da sequência achada, alinhados pelo padrão. */
 function compareBlock(alert, row, digits, label) {
   const tracked = alert.tracked;
   const range = matchRange(alert.row.sequence, tracked, digits);
-  const total = range.to - range.from;
-  const found = `${range.sequence.slice(range.from, range.to)}${row.result}`;
-  // Alinha os dois pelo começo do padrão: a mesma coluna nos dois gráficos.
-  const patternLength = (tracked.pattern ?? '').length;
-  const align = alignRoads(range.sequence, range.to - patternLength, found, total - patternLength);
-  const block = el('div', 'match-compare');
-  block.append(
-    titledRoad(`Mesa: ${range.to - patternLength} letras antes do padrão · bateram ${digits}`,
-      createRoad(range.sequence, { fit: true, minCols: align.cols, shift: align.tableShift, tintFrom: range.from, tintTo: range.to, filledFrom: range.resultsFrom })),
-    titledRoad(`${label}: ${digits} letras antes do padrão, o padrão e ${row.result.length} resultados${row.is_inverse ? ' · inversa, desenhada com as cores da mesa' : ''}`,
-      createRoad(found, { fit: true, minCols: align.cols, shift: align.foundShift, tintFrom: 0, tintTo: total, filledFrom: total })),
-  );
-  return block;
+  // A sequência achada inteira: quando ela é maior que a mesa, vem do banco com as letras que não bateram.
+  const matched = range.sequence.slice(range.from, range.to);
+  return compareRoads({
+    table: range.sequence,
+    from: range.from,
+    to: range.to,
+    prefix: typeof row.prefix === 'string' && row.prefix.endsWith(matched) ? row.prefix : matched,
+    result: row.result,
+    patternLength: (tracked.pattern ?? '').length,
+    label,
+    inverse: row.is_inverse === true,
+  });
 }
 
 function matchBlock(title, rows, lineFor, actual, compareFor) {
