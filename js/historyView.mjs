@@ -51,11 +51,12 @@ const isComplete = (item) => (item.actual ?? '').length >= RESULT_LENGTH;
 function logSummary(item) {
   const row = el('summary', 'seq-row');
   const compared = compareResult(item.expected, item.actual);
-  row.append(el('span', 'badge', patternName(item.pattern)), comparedLetters(item.expected, compared.marks));
+  // Em destaque: quantas letras iguais antes do padrão.
+  row.append(el('span', 'badge', patternName(item.pattern)), el('span', 'digits', `${item.digits} dígitos`), ' ', comparedLetters(item.expected, compared.marks));
   const played = (item.actual ?? '').length;
   row.append(el('span', 'score', ` ${item.streak} seguidos · acertou ${item.hits} de ${played}`));
   if (played < RESULT_LENGTH) row.append(el('span', 'badge incomplete', `mesa incompleta · sumiu com ${played} de ${RESULT_LENGTH}`));
-  row.append(el('span', 'muted', ` · ${item.digits} antes do padrão · ${item.seq_type}${item.is_inverse ? ' · inversa' : ''} · ${formatDateTime(item.observed_at)}`));
+  row.append(el('span', 'muted', ` · ${item.seq_type}${item.is_inverse ? ' · inversa' : ''} · ${formatDateTime(item.observed_at)}`));
   return row;
 }
 

@@ -22,6 +22,13 @@ function handsTable(hands) {
   return table;
 }
 
+/** Em destaque: com quantos dígitos antes do padrão bateu. */
+function digitsLine(digits) {
+  const box = el('div', 'digits-box');
+  box.append(el('span', 'next-label', 'Bateu com'), el('span', 'digits big', String(digits)), el('span', 'next-label', 'dígitos antes do padrão'));
+  return box;
+}
+
 export function caseDetail(item) {
   const box = el('div', 'case-detail');
   const detail = historyDetail(item);
@@ -33,7 +40,8 @@ export function caseDetail(item) {
   const played = item.actual.length;
   const where = [item.room, item.house, item.game].filter(Boolean).join(' · ');
   box.append(
-    el('p', 'muted', `${where ? `${where} · ` : ''}bateram ${detail.matchedBefore.length} dígitos antes do padrão${item.is_inverse ? ` · pela inversa: no cadastro está como ${detail.registeredPrefix}` : ''}.`),
+    digitsLine(detail.matchedBefore.length),
+    el('p', 'muted', `${where ? `${where}` : ''}${item.is_inverse ? ` · pela inversa: no cadastro está como ${detail.registeredPrefix}` : ''}.`),
     compareRoads({
       table: `${item.sequence}${item.actual}`,
       from: detail.unmatched.length,
