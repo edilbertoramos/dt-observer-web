@@ -1,6 +1,6 @@
 // Painel das leituras atuais e avisos de sala que bateu com sequência já salva.
 
-import { GAME_ALL, matchRange, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey } from './logic.mjs';
+import { GAME_ALL, alignRoads, matchRange, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey } from './logic.mjs';
 import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
 import { createRoad } from './road.mjs';
 
@@ -31,8 +31,6 @@ function registeredLine(row, actual, pattern) {
   return line;
 }
 
-const COMPARE_ROAD = { fit: true, minCols: 1 };
-
 /** Um gráfico com o seu título em cima. */
 function titledRoad(title, road) {
   const box = el('div', 'compare-road');
@@ -50,12 +48,15 @@ function compareBlock(alert, row, digits, label) {
   const range = matchRange(alert.row.sequence, tracked, digits);
   const total = range.to - range.from;
   const found = `${range.sequence.slice(range.from, range.to)}${row.result}`;
+  // Alinha os dois pelo começo do padrão: a mesma coluna nos dois gráficos.
+  const patternLength = (tracked.pattern ?? '').length;
+  const align = alignRoads(range.sequence, range.to - patternLength, found, total - patternLength);
   const block = el('div', 'match-compare');
   block.append(
     titledRoad(`Mesa: ${range.to} letras até o padrão · bateram ${total} (${digits} antes do padrão)`,
-      createRoad(range.sequence, { ...COMPARE_ROAD, tintFrom: range.from, tintTo: range.to, filledFrom: range.resultsFrom })),
+      createRoad(range.sequence, { fit: true, minCols: align.cols, shift: align.tableShift, tintFrom: range.from, tintTo: range.to, filledFrom: range.resultsFrom })),
     titledRoad(`${label}: ${total} letras até o padrão + ${row.result.length} resultados${row.is_inverse ? ' · inversa, desenhada com as cores da mesa' : ''}`,
-      createRoad(found, { ...COMPARE_ROAD, tintFrom: 0, tintTo: total, filledFrom: total })),
+      createRoad(found, { fit: true, minCols: align.cols, shift: align.foundShift, tintFrom: 0, tintTo: total, filledFrom: total })),
   );
   return block;
 }

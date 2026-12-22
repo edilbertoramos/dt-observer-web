@@ -15,10 +15,11 @@ const COLOR_PATTERN = '#ffe7a3';
 /**
  * `fit` deixa o desenho do tamanho exato das colunas (para pôr vários lado a
  * lado); `tintFrom` pinta de amarelo o fundo das casas a partir dessa posição (até
- * `tintTo`, se vier); `filled` enche as bolas, `filledFrom` só a partir dessa posição.
+ * `tintTo`, se vier); `filled` enche as bolas, `filledFrom` só a partir dessa posição;
+ * `shift` empurra o desenho tantas colunas para a direita, para alinhar dois gráficos.
  */
-export function createRoad(sequence, { minCols = MIN_COLS, fit = false, tintFrom = Infinity, tintTo = Infinity, filled = false, filledFrom = Infinity } = {}) {
-  const cells = roadCells(sequence);
+export function createRoad(sequence, { minCols = MIN_COLS, fit = false, tintFrom = Infinity, tintTo = Infinity, filled = false, filledFrom = Infinity, shift = 0 } = {}) {
+  const cells = roadCells(sequence).map((cell) => ({ ...cell, col: cell.col + shift }));
   const cols = Math.max(minCols, ...cells.map((cell) => cell.col + 1));
   const scale = window.devicePixelRatio || 1;
   const canvas = document.createElement('canvas');

@@ -306,6 +306,21 @@ export function matchRange(tableSequence, tracked, digits) {
 }
 
 /**
+ * Quantas colunas empurrar cada gráfico para que a letra `tableIndex` da mesa e
+ * a letra `foundIndex` da sequência achada fiquem na mesma coluna, e quantas
+ * colunas os dois precisam ter para ficarem do mesmo tamanho.
+ */
+export function alignRoads(tableSequence, tableIndex, foundSequence, foundIndex) {
+  const tableCells = roadCells(tableSequence);
+  const foundCells = roadCells(foundSequence);
+  const difference = (tableCells[tableIndex]?.col ?? 0) - (foundCells[foundIndex]?.col ?? 0);
+  const tableShift = Math.max(0, -difference);
+  const foundShift = Math.max(0, difference);
+  const width = (cells, shift) => Math.max(0, ...cells.map((cell) => cell.col + 1)) + shift;
+  return { tableShift, foundShift, cols: Math.max(width(tableCells, tableShift), width(foundCells, foundShift)) };
+}
+
+/**
  * Detalhe de um caso do histórico: o que a mesa tinha, o trecho que bateu com o
  * cadastro e a comparação mão a mão. Devolve null quando o banco não mandou a
  * sequência observada.
