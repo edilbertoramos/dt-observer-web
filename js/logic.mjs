@@ -289,6 +289,23 @@ export function filterHistory(rows, { minDigits = 0, pattern = '' } = {}) {
 }
 
 /**
+ * Onde, no gráfico inteiro da mesa, está o trecho que bateu com a sequência
+ * achada: as `digits` letras antes do padrão mais o padrão.
+ * @param {string} tableSequence tudo o que a mesa tem, incluindo os resultados depois do padrão
+ * @returns {{ sequence: string, from: number, to: number, resultsFrom: number }}
+ */
+export function matchRange(tableSequence, tracked, digits) {
+  const upto = `${tracked.before ?? ''}${tracked.pattern ?? ''}`;
+  const results = tracked.results ?? '';
+  const end = (tableSequence ?? '').length - results.length;
+  // Se a leitura da mesa não terminar no que está sendo acompanhado, usa só o trecho acompanhado.
+  const whole = end >= upto.length && tableSequence.slice(end - upto.length, end) === upto;
+  const sequence = whole ? tableSequence : `${upto}${results}`;
+  const to = sequence.length - results.length;
+  return { sequence, from: Math.max(0, to - digits - (tracked.pattern ?? '').length), to, resultsFrom: to };
+}
+
+/**
  * Detalhe de um caso do histórico: o que a mesa tinha, o trecho que bateu com o
  * cadastro e a comparação mão a mão. Devolve null quando o banco não mandou a
  * sequência observada.

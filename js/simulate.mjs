@@ -3,6 +3,8 @@
 
 const BEFORE = 'DTDTTDTTTDDTDDDTTD';
 const PATTERN = 'TTTDDDT';
+/** Mãos mais antigas da mesa de mentira, que não entram na batida. */
+const EARLIER = 'TTDDDDTDTTTDDTDTDDTTTTDD';
 /** O que o "cadastro" diz que viria, e o que "saiu" na mesa de mentira. */
 const REGISTERED_RESULT = 'TDDTDTTDDT';
 const ACTUAL_RESULT = 'TDDTTTDDDT';
@@ -28,7 +30,7 @@ export function simulatedRow(hands, now = new Date(), { double = false } = {}) {
     updated_at: stamp,
     changed_at: stamp,
     images_at: null,
-    sequence: `${BEFORE}${PATTERN}${results}`,
+    sequence: `${EARLIER}${BEFORE}${PATTERN}${results}`,
     tracked: [{
       pattern: PATTERN,
       before: BEFORE,

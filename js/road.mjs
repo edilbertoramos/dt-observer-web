@@ -14,9 +14,10 @@ const COLOR_PATTERN = '#ffe7a3';
 
 /**
  * `fit` deixa o desenho do tamanho exato das colunas (para pôr vários lado a
- * lado); `tintFrom` pinta de amarelo o fundo das casas a partir dessa posição; `filled` enche as bolas.
+ * lado); `tintFrom` pinta de amarelo o fundo das casas a partir dessa posição (até
+ * `tintTo`, se vier); `filled` enche as bolas, `filledFrom` só a partir dessa posição.
  */
-export function createRoad(sequence, { minCols = MIN_COLS, fit = false, tintFrom = Infinity, filled = false } = {}) {
+export function createRoad(sequence, { minCols = MIN_COLS, fit = false, tintFrom = Infinity, tintTo = Infinity, filled = false, filledFrom = Infinity } = {}) {
   const cells = roadCells(sequence);
   const cols = Math.max(minCols, ...cells.map((cell) => cell.col + 1));
   const scale = window.devicePixelRatio || 1;
@@ -36,7 +37,7 @@ export function createRoad(sequence, { minCols = MIN_COLS, fit = false, tintFrom
   context.fillRect(0, 0, cols * CELL, ROAD_ROWS * CELL);
   context.fillStyle = COLOR_PATTERN;
   cells.forEach((cell, index) => {
-    if (index >= tintFrom) context.fillRect(cell.col * CELL, cell.row * CELL, CELL, CELL);
+    if (index >= tintFrom && index < tintTo) context.fillRect(cell.col * CELL, cell.row * CELL, CELL, CELL);
   });
   context.strokeStyle = COLOR_GRID;
   context.lineWidth = 1;
@@ -47,14 +48,14 @@ export function createRoad(sequence, { minCols = MIN_COLS, fit = false, tintFrom
     context.beginPath(); context.moveTo(0, row * CELL); context.lineTo(cols * CELL, row * CELL); context.stroke();
   }
   context.lineWidth = STROKE;
-  cells.forEach((cell) => {
+  cells.forEach((cell, index) => {
     const color = cell.letter === 'D' ? COLOR_BANKER : COLOR_PLAYER;
     context.strokeStyle = color;
     context.fillStyle = color;
     context.beginPath();
     context.arc((cell.col + 0.5) * CELL, (cell.row + 0.5) * CELL, RADIUS, 0, Math.PI * 2);
     context.stroke();
-    if (filled) context.fill();
+    if (filled || index >= filledFrom) context.fill();
   });
   return canvas;
 }

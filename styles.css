@@ -125,3 +125,5 @@ details.case[open] > summary::before { content: '▾ '; }
 .case-label { width: 130px; }
 .match-compare { margin: 2px 0 10px; overflow-x: auto; }
 .match-line .case-line .letters, .match-compare .letters { font-size: 14px; }
+.compare-road { margin: 6px 0; }
+.case-label.wide { display: block; width: auto; margin-bottom: 3px; }
