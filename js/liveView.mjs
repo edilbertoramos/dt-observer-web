@@ -53,9 +53,9 @@ function compareBlock(alert, row, digits, label) {
   const align = alignRoads(range.sequence, range.to - patternLength, found, total - patternLength);
   const block = el('div', 'match-compare');
   block.append(
-    titledRoad(`Mesa: ${range.to} letras até o padrão · bateram ${total} (${digits} antes do padrão)`,
+    titledRoad(`Mesa: ${range.to - patternLength} letras antes do padrão · bateram ${digits}`,
       createRoad(range.sequence, { fit: true, minCols: align.cols, shift: align.tableShift, tintFrom: range.from, tintTo: range.to, filledFrom: range.resultsFrom })),
-    titledRoad(`${label}: ${total} letras até o padrão + ${row.result.length} resultados${row.is_inverse ? ' · inversa, desenhada com as cores da mesa' : ''}`,
+    titledRoad(`${label}: ${digits} letras antes do padrão, o padrão e ${row.result.length} resultados${row.is_inverse ? ' · inversa, desenhada com as cores da mesa' : ''}`,
       createRoad(found, { fit: true, minCols: align.cols, shift: align.foundShift, tintFrom: 0, tintTo: total, filledFrom: total })),
   );
   return block;
