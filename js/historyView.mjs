@@ -60,17 +60,17 @@ function logSummary(item) {
   return row;
 }
 
-function logRow(item) {
+function logRow(item, onExclude) {
   const row = el('details', 'case');
   row.append(logSummary(item));
   // O detalhe só é montado quando o caso é aberto: a lista pode ter milhares.
   row.addEventListener('toggle', () => {
-    if (row.open && row.childElementCount === 1) row.append(caseDetail(item));
+    if (row.open && row.childElementCount === 1) row.append(caseDetail(item, onExclude));
   });
   return row;
 }
 
-export function renderHistory(box, rows) {
+export function renderHistory(box, rows, { onExclude } = {}) {
   box.replaceChildren();
   if (rows.length === 0) {
     box.append(el('p', 'muted', 'Nenhum caso com esse filtro.'));
@@ -101,6 +101,6 @@ export function renderHistory(box, rows) {
     barChart(summary.perHand.map((item) => ({ label: `${item.hand}ª mão`, cases: item.cases })), total),
     el('h3', '', 'Registro de cada caso'),
     el('p', 'muted', incomplete > 0 ? `${times(incomplete)} a mesa sumiu antes da 10ª mão: aparecem aqui como mesa incompleta e não entram nas contas acima.` : 'Clique em um caso para ver os gráficos e as 10 mãos.'),
-    ...rows.map(logRow),
+    ...rows.map((item) => logRow(item, onExclude)),
   );
 }

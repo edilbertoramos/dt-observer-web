@@ -29,7 +29,63 @@ function digitsLine(digits) {
   return box;
 }
 
-export function caseDetail(item) {
+/** Tempo para desfazer antes de a exclusão ir para o banco. */
+const UNDO_SECONDS = 5;
+const SECOND_MS = 1000;
+
+/**
+ * Botão para excluir do cadastro a sequência que bateu, depois da análise.
+ * Pede confirmação e dá 5 segundos para desfazer: a exclusão só vai para o
+ * banco quando esse tempo acaba. onExclude exclui e recarrega o Histórico.
+ */
+function excludeBlock(item, onExclude) {
+  const box = el('div', 'exclude-box');
+  const button = el('button', 'danger', 'Excluir sequência do cadastro');
+  const undo = el('button', '', 'Desfazer');
+  const status = el('span', 'muted', '');
+  button.type = 'button';
+  undo.type = 'button';
+  undo.hidden = true;
+  let timer = null;
+
+  const reset = (message) => {
+    clearInterval(timer);
+    timer = null;
+    undo.hidden = true;
+    button.hidden = false;
+    button.disabled = false;
+    status.textContent = message;
+  };
+  const run = async () => {
+    clearInterval(timer);
+    timer = null;
+    undo.hidden = true;
+    status.textContent = 'Excluindo…';
+    try {
+      await onExclude(item);
+    } catch (error) {
+      reset(`Não excluiu: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  button.addEventListener('click', () => {
+    const sure = window.confirm('Excluir esta sequência do cadastro do app?\n\nEla some da busca do app, não avisa mais no Ao vivo e os casos dela saem do Histórico.');
+    if (!sure) return;
+    let left = UNDO_SECONDS;
+    button.hidden = true;
+    undo.hidden = false;
+    status.textContent = `Excluída. Dá para desfazer por ${left} s.`;
+    timer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) run();
+      else status.textContent = `Excluída. Dá para desfazer por ${left} s.`;
+    }, SECOND_MS);
+  });
+  undo.addEventListener('click', () => reset('Desfeito: a sequência continua no cadastro.'));
+  box.append(button, undo, status);
+  return box;
+}
+
+export function caseDetail(item, onExclude) {
   const box = el('div', 'case-detail');
   const detail = historyDetail(item);
   if (detail === null) {
@@ -57,5 +113,7 @@ export function caseDetail(item) {
     handsTable(detail.hands),
     el('p', 'muted', `${played < RESULT_LENGTH ? `Mesa incompleta: sumiu com ${played} de ${RESULT_LENGTH} mãos. ` : ''}${item.streak} seguidos desde a 1ª mão · acertou ${item.hits} de ${played}${item.is_inverse ? ` · no cadastro o resultado está como ${detail.registeredResult}` : ''}.`),
   );
+  // Só com a sequência inteira do cadastro dá para dizer ao banco qual excluir.
+  if (typeof onExclude === 'function' && typeof item.prefix === 'string' && item.prefix !== '') box.append(excludeBlock(item, onExclude));
   return box;
 }

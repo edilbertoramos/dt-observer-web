@@ -129,3 +129,6 @@ details.case[open] > summary::before { content: '▾ '; }
 .case-label.wide { display: block; width: auto; margin-bottom: 3px; }
 .road-name { text-transform: uppercase; font-weight: 800; color: var(--text); letter-spacing: .5px; }
 .badge.incomplete { background: #5a4a1c; color: #ffe7a3; margin-left: 8px; }
+.exclude-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+button.danger { background: #5a1f1f; border-color: #8a3030; color: #ffd6d6; }
+button.danger:hover { background: #742828; }

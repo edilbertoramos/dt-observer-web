@@ -84,3 +84,14 @@ export async function loadRegistered(seqType) {
   }
   return all;
 }
+
+/**
+ * Exclui do cadastro do app a sequência que bateu naquele caso do Histórico
+ * (fica como rejeitada). Devolve quantas linhas do cadastro foram excluídas.
+ */
+export const excludeSequence = (item) => call('observer_sequence_exclude', {
+  p_prefix: item.prefix,
+  p_result: item.expected,
+  p_seq_type: item.seq_type,
+  p_is_inverse: item.is_inverse === true,
+});

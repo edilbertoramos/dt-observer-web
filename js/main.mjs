@@ -1,6 +1,6 @@
 // Liga as telas: login, painel ao vivo (com avisos) e sequências salvas.
 
-import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatchHistory, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
+import { ForbiddenError, currentEmail, excludeSequence, loadLiveImages, loadLiveTables, loadMatchHistory, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
 import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
 import { logAlerts, renderAlertLog } from './alertLog.mjs';
@@ -247,7 +247,16 @@ function drawHistory() {
   renderHistory($('history'), filterHistory(historyRows, {
     minDigits: Number.isNaN(minDigits) ? 0 : minDigits,
     pattern: $('history-pattern').value,
-  }));
+  }), { onExclude: excludeFromHistory });
+}
+
+/** Exclui do cadastro a sequência do caso e recarrega o Histórico sem ela. */
+async function excludeFromHistory(item) {
+  const removed = await excludeSequence(item);
+  await openHistory();
+  $('history-status').textContent = removed > 0
+    ? 'Sequência excluída do cadastro.'
+    : 'Essa sequência já não estava no cadastro.';
 }
 
 async function openHistory() {
