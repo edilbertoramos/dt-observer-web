@@ -18,6 +18,10 @@ const BEEP_NOTE_SECONDS = 0.28;
 const BEEP_GAP_SECONDS = 0.08;
 const BEEP_VOLUME = 0.6;
 const BEEP_FADE_SECONDS = 0.03;
+/** O trio de notas se repete até o som durar cerca de 5 segundos. */
+const BEEP_TOTAL_SECONDS = 5;
+const BEEP_TRIO_SECONDS = BEEP_NOTES_HZ.length * (BEEP_NOTE_SECONDS + BEEP_GAP_SECONDS) + BEEP_GAP_SECONDS;
+const BEEP_REPEATS = Math.round(BEEP_TOTAL_SECONDS / BEEP_TRIO_SECONDS);
 const BASE_TITLE = document.title;
 
 const $ = (id) => document.getElementById(id);
@@ -94,8 +98,11 @@ function beep() {
   try {
     audio ??= new AudioContext();
     if (audio.state === 'suspended') audio.resume();
-    BEEP_NOTES_HZ.forEach((hz, index) => {
-      const start = audio.currentTime + index * (BEEP_NOTE_SECONDS + BEEP_GAP_SECONDS);
+    const notes = Array.from({ length: BEEP_REPEATS }, (_, repeat) =>
+      BEEP_NOTES_HZ.map((hz, index) => ({ hz, at: repeat * BEEP_TRIO_SECONDS + index * (BEEP_NOTE_SECONDS + BEEP_GAP_SECONDS) }))).flat();
+    const now = audio.currentTime;
+    notes.forEach(({ hz, at }) => {
+      const start = now + at;
       const end = start + BEEP_NOTE_SECONDS;
       const oscillator = audio.createOscillator();
       const gain = audio.createGain();
