@@ -114,8 +114,8 @@ details.case[open] > summary::before { content: '▾ '; }
 .case-line .letters { white-space: pre; overflow-wrap: normal; font-size: 15px; }
 .case-label { display: inline-block; width: 96px; color: var(--muted); font-size: 13px; }
 .letters .same { background: #2a3442; border-radius: 2px; }
-.hands { border-collapse: collapse; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
-.hands th, .hands td { border: 1px solid var(--line); padding: 3px 9px; text-align: center; }
+.hands { border-collapse: collapse; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.hands th, .hands td { border: 1px solid var(--line); padding: 2px 5px; text-align: center; }
 .hands th { color: var(--muted); font-weight: 400; font-size: 12px; }
 .hands th.side { text-align: left; }
 .hands td.letter.D { color: var(--banker); font-weight: 700; }
