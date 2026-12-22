@@ -13,12 +13,14 @@ const SECOND_RESULT = 'TDDDTTDTDT';
 const SECOND_DIGITS = 15;
 /** Letras antes do padrão na mesa curta, menos que as do "cadastro". */
 const SHORT_DIGITS = 15;
+/** Começo do "cadastro" na batida parcial: diferente do que a mesa tem no mesmo lugar. */
+const DIFFERENT_START = 'TDT';
 
 /** Mãos que a simulação mostra; depois da última o aviso some, como no real. */
 export const SIMULATION_HANDS = ACTUAL_RESULT.length;
 
-/** Mesa de mentira com `hands` resultados já saídos depois do padrão; `double` faz bater com duas sequências; `short` faz a mesa ter menos letras que a sequência do cadastro. */
-export function simulatedRow(hands, now = new Date(), { double = false, short = false } = {}) {
+/** Mesa de mentira com `hands` resultados já saídos depois do padrão; `double` faz bater com duas sequências; `short` faz a mesa ter menos letras que a sequência do cadastro; `partial` faz bater só as 15 letras antes do padrão, com a mesa e o cadastro diferentes antes disso. */
+export function simulatedRow(hands, now = new Date(), { double = false, short = false, partial = false } = {}) {
   const stamp = now.toISOString();
   const results = ACTUAL_RESULT.slice(0, hands);
   // Mesa curta: só as últimas SHORT_DIGITS letras antes do padrão, e nada mais antigo.
@@ -45,9 +47,10 @@ export function simulatedRow(hands, now = new Date(), { double = false, short = 
         seq_type: 'DT_23_10',
         status: 'pending',
         is_inverse: false,
-        matched_length: before.length + PATTERN.length,
+        matched_length: (partial ? SHORT_DIGITS : before.length) + PATTERN.length,
         prefix_length: BEFORE.length + PATTERN.length,
-        prefix: `${BEFORE}${PATTERN}`,
+        // Na parcial, as letras do cadastro antes das 15 iguais são outras.
+        prefix: `${partial ? `${DIFFERENT_START}${BEFORE.slice(-SHORT_DIGITS)}` : BEFORE}${PATTERN}`,
         count: 1,
       }, ...(double ? [{
         result: SECOND_RESULT,

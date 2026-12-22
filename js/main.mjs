@@ -54,12 +54,15 @@ let simulationStart = null;
 let simulationDouble = false;
 /** A simulação em curso é a da mesa mais curta que a sequência do cadastro. */
 let simulationShort = false;
+/** A simulação em curso é a de só 15 letras iguais, com mesa e cadastro maiores. */
+let simulationPartial = false;
 const SIMULATION_HAND_MS = 5000;
 const simulateButton = $('simulate');
 simulateButton.hidden = !isLocalPage;
-function startSimulation(double, short = false) {
+function startSimulation(double, short = false, partial = false) {
   simulationDouble = double;
   simulationShort = short;
+  simulationPartial = partial;
   simulationStart = Date.now();
   seenAlerts = new Set([...seenAlerts].filter((key) => !key.includes('simulacao')));
   refreshLive();
@@ -71,6 +74,9 @@ simulateDoubleButton.addEventListener('click', () => startSimulation(true));
 const simulateShortButton = $('simulate-short');
 simulateShortButton.hidden = !isLocalPage;
 simulateShortButton.addEventListener('click', () => startSimulation(false, true));
+const simulatePartialButton = $('simulate-partial');
+simulatePartialButton.hidden = !isLocalPage;
+simulatePartialButton.addEventListener('click', () => startSimulation(false, false, true));
 
 /** Imagens por mesa; só as que mudaram são buscadas de novo. */
 const images = new Map();
@@ -163,7 +169,7 @@ async function refreshLive() {
     if (simulationStart !== null) {
       const hands = Math.floor((Date.now() - simulationStart) / SIMULATION_HAND_MS);
       if (hands > SIMULATION_HANDS) simulationStart = null;
-      else rows.unshift(simulatedRow(hands, new Date(), { double: simulationDouble, short: simulationShort }));
+      else rows.unshift(simulatedRow(hands, new Date(), { double: simulationDouble, short: simulationShort, partial: simulationPartial }));
     }
     // Só redesenha quando algo mudou: redesenhar a cada segundo atrapalha os cliques.
     const signature = JSON.stringify([
