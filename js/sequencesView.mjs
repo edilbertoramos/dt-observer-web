@@ -24,7 +24,7 @@ function sequenceCard(item) {
   const card = el('article', item.house === REGISTERED_HOUSE ? 'card registered' : 'card');
   const equation = el('div', 'road-equation');
   equation.append(
-    createRoad(full, { ...PART, tintFrom: before.length }),
+    createRoad(full, { ...PART, bracketFrom: before.length, bracketTo: full.length }),
     sign('='),
     createRoad(item.result, { ...PART, filled: true }),
   );

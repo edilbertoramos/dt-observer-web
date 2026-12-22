@@ -132,3 +132,6 @@ details.case[open] > summary::before { content: '▾ '; }
 .exclude-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 button.danger { background: #5a1f1f; border-color: #8a3030; color: #ffd6d6; }
 button.danger:hover { background: #742828; }
+.road-legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.legend-match { color: #ffe25a; font-weight: 800; }
+.legend-pattern { color: #4cd787; font-weight: 800; }

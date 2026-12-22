@@ -1,6 +1,6 @@
 // Gráfico inteiro da mesa e gráfico inteiro da sequência achada, um embaixo do
 // outro e alinhados pela coluna em que o padrão começa. Em amarelo, o trecho
-// que bateu; as bolas cheias são os resultados depois do padrão.
+// que bateu; em verde, o padrão; as bolas cheias são os resultados.
 
 import { alignRoads } from './logic.mjs';
 import { el } from './dom.mjs';
@@ -36,9 +36,12 @@ export function compareRoads({ table, from, to, prefix, result, patternLength, l
   const block = el('div', 'match-compare');
   block.append(
     titledRoad('Mesa', `: ${to - patternLength} letras antes do padrão · bateram ${digits}`,
-      createRoad(table, { ...shared, shift: align.tableShift, tintFrom: from, tintTo: to, filledFrom: to })),
+      createRoad(table, { ...shared, shift: align.tableShift, tintFrom: from, tintTo: to, bracketFrom: to - patternLength, bracketTo: to, filledFrom: to })),
     titledRoad(label, `: ${prefix.length - patternLength} letras antes do padrão${extra > 0 ? ` · bateram ${digits}` : ''}, o padrão e ${result.length} resultados${inverse ? ' · inversa, desenhada com as cores da mesa' : ''}`,
-      createRoad(found, { ...shared, shift: align.foundShift, tintFrom: extra, tintTo: prefix.length, filledFrom: prefix.length })),
+      createRoad(found, { ...shared, shift: align.foundShift, tintFrom: extra, tintTo: prefix.length, bracketFrom: prefix.length - patternLength, bracketTo: prefix.length, filledFrom: prefix.length })),
   );
+  const legend = el('p', 'road-legend');
+  legend.append(el('span', 'legend-match', 'amarelo'), ' = sequência que bateu · ', el('span', 'legend-pattern', 'verde'), ' = padrão · bola cheia = resultado');
+  block.append(legend);
   return block;
 }
