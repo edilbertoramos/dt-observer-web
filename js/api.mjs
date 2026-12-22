@@ -15,7 +15,7 @@ async function call(name, params) {
   const { data, error } = await supabase.rpc(name, params);
   if (error) {
     if (error.code === FORBIDDEN_CODE) throw new ForbiddenError(error.message);
-    throw new Error(error.message);
+    throw Object.assign(new Error(error.message), { code: error.code });
   }
   return data ?? [];
 }
@@ -44,7 +44,21 @@ export function onSessionChange(listener) {
 export const loadLiveTables = () => call('observer_live_list');
 export const loadLiveImages = (since) => call('observer_live_images', { p_since: since });
 export const loadSequences = () => call('observer_sequences_list');
-export const loadMatchHistory = () => call('observer_match_history');
+/** Código do Postgres/PostgREST para "essa função não existe". */
+const MISSING_FUNCTION = ['PGRST202', '42883'];
+
+/**
+ * Histórico: os avisos gravados no banco (a partir de 5 resultados). Enquanto a
+ * função nova não existir no banco, usa a antiga, que só tem os casos completos.
+ */
+export async function loadMatchHistory() {
+  try {
+    return await call('observer_alert_history');
+  } catch (error) {
+    if (!MISSING_FUNCTION.includes(error?.code)) throw error;
+    return call('observer_match_history');
+  }
+}
 
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 20;

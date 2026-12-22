@@ -46,11 +46,15 @@ function streakLabel(streak) {
   return `Acertou ${streak} e errou a ${streak + 1}ª`;
 }
 
+const isComplete = (item) => (item.actual ?? '').length >= RESULT_LENGTH;
+
 function logSummary(item) {
   const row = el('summary', 'seq-row');
   const compared = compareResult(item.expected, item.actual);
   row.append(el('span', 'badge', patternName(item.pattern)), comparedLetters(item.expected, compared.marks));
-  row.append(el('span', 'score', ` ${item.streak} seguidos · acertou ${item.hits} de ${RESULT_LENGTH}`));
+  const played = (item.actual ?? '').length;
+  row.append(el('span', 'score', ` ${item.streak} seguidos · acertou ${item.hits} de ${played}`));
+  if (played < RESULT_LENGTH) row.append(el('span', 'badge incomplete', `mesa incompleta · sumiu com ${played} de ${RESULT_LENGTH}`));
   row.append(el('span', 'muted', ` · ${item.digits} antes do padrão · ${item.seq_type}${item.is_inverse ? ' · inversa' : ''} · ${formatDateTime(item.observed_at)}`));
   return row;
 }
@@ -71,7 +75,10 @@ export function renderHistory(box, rows) {
     box.append(el('p', 'muted', 'Nenhum caso com esse filtro.'));
     return;
   }
-  const summary = summarizeHistory(rows);
+  // As contas usam só os casos com as 10 mãos; os incompletos ficam na lista.
+  const complete = rows.filter(isComplete);
+  const incomplete = rows.length - complete.length;
+  const summary = summarizeHistory(complete);
   const total = summary.total;
   const firstHand = summary.perHand[0].cases;
   const tiles = el('div', 'tiles');
@@ -92,6 +99,7 @@ export function renderHistory(box, rows) {
     el('p', 'muted', 'Em quantas vezes o cadastro acertou a 1ª mão, a 2ª, a 3ª…'),
     barChart(summary.perHand.map((item) => ({ label: `${item.hand}ª mão`, cases: item.cases })), total),
     el('h3', '', 'Registro de cada caso'),
+    el('p', 'muted', incomplete > 0 ? `${times(incomplete)} a mesa sumiu antes da 10ª mão: aparecem aqui como mesa incompleta e não entram nas contas acima.` : 'Clique em um caso para ver os gráficos e as 10 mãos.'),
     ...rows.map(logRow),
   );
 }

@@ -345,7 +345,8 @@ export function historyDetail(item) {
       hand: index + 1,
       expected,
       actual: item.actual[index] ?? '',
-      hit: item.actual[index] === expected,
+      // null: a mão não saiu (mesa incompleta).
+      hit: item.actual[index] === undefined ? null : item.actual[index] === expected,
     })),
   };
 }

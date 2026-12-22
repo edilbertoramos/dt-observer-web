@@ -4,6 +4,7 @@ import { ForbiddenError, currentEmail, loadLiveImages, loadLiveTables, loadMatch
 import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
 import { logAlerts, renderAlertLog } from './alertLog.mjs';
+import { DEFAULT_SOUND, SOUND_KINDS, SOUND_SECONDS, playAlert, unlockSound } from './sound.mjs';
 import { SIMULATION_HANDS, simulatedRow } from './simulate.mjs';
 import { renderSequences, resetSequencePaging } from './sequencesView.mjs';
 import { renderHistory } from './historyView.mjs';
@@ -13,15 +14,6 @@ const LIVE_POLL_MS = 5000;
 const LIVE_POLL_MATCH_MS = 1000;
 const SEARCH_DEBOUNCE_MS = 250;
 /** Som do aviso: três toques subindo de tom, bem audíveis. */
-const BEEP_NOTES_HZ = [880, 1175, 1568];
-const BEEP_NOTE_SECONDS = 0.28;
-const BEEP_GAP_SECONDS = 0.08;
-const BEEP_VOLUME = 0.6;
-const BEEP_FADE_SECONDS = 0.03;
-/** O trio de notas se repete até o som durar cerca de 5 segundos. */
-const BEEP_TOTAL_SECONDS = 5;
-const BEEP_TRIO_SECONDS = BEEP_NOTES_HZ.length * (BEEP_NOTE_SECONDS + BEEP_GAP_SECONDS) + BEEP_GAP_SECONDS;
-const BEEP_REPEATS = Math.round(BEEP_TOTAL_SECONDS / BEEP_TRIO_SECONDS);
 const BASE_TITLE = document.title;
 
 const $ = (id) => document.getElementById(id);
@@ -90,44 +82,35 @@ let pollRun = 0;
 let hasLiveAlerts = false;
 let drawnSignature = null;
 let drawnAlerts = [];
-let audio = null;
-
-/**
- * O navegador (no celular principalmente) só deixa a página tocar som depois
- * de um toque ou clique. No primeiro, o som fica liberado para os avisos.
- */
-function unlockSound() {
-  try {
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
-  } catch { /* sem som, o aviso continua na tela */ }
-}
 document.addEventListener('pointerdown', unlockSound);
 document.addEventListener('keydown', unlockSound);
 
-function beep() {
-  if (!soundToggle.checked) return;
+/** Toque e duração escolhidos, guardados neste navegador. */
+const SOUND_KEY = 'dt-observer-sound';
+const soundKind = $('sound-kind');
+const soundSeconds = $('sound-seconds');
+soundKind.replaceChildren(...SOUND_KINDS.map((kind) => new Option(kind.label, kind.id)));
+soundSeconds.replaceChildren(...SOUND_SECONDS.map((seconds) => new Option(`${seconds} s`, String(seconds))));
+function savedSound() {
   try {
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
-    const notes = Array.from({ length: BEEP_REPEATS }, (_, repeat) =>
-      BEEP_NOTES_HZ.map((hz, index) => ({ hz, at: repeat * BEEP_TRIO_SECONDS + index * (BEEP_NOTE_SECONDS + BEEP_GAP_SECONDS) }))).flat();
-    const now = audio.currentTime;
-    notes.forEach(({ hz, at }) => {
-      const start = now + at;
-      const end = start + BEEP_NOTE_SECONDS;
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      oscillator.type = 'square';
-      oscillator.frequency.value = hz;
-      gain.gain.setValueAtTime(BEEP_VOLUME, start);
-      gain.gain.setValueAtTime(BEEP_VOLUME, end - BEEP_FADE_SECONDS);
-      gain.gain.linearRampToValueAtTime(0, end);
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.start(start);
-      oscillator.stop(end);
-    });
-  } catch { /* sem som, o aviso continua na tela */ }
+    const saved = JSON.parse(localStorage.getItem(SOUND_KEY) ?? 'null');
+    const kind = SOUND_KINDS.some((item) => item.id === saved?.kind) ? saved.kind : DEFAULT_SOUND.kind;
+    const seconds = SOUND_SECONDS.includes(saved?.seconds) ? saved.seconds : DEFAULT_SOUND.seconds;
+    return { kind, seconds };
+  } catch {
+    return DEFAULT_SOUND;
+  }
+}
+soundKind.value = savedSound().kind;
+soundSeconds.value = String(savedSound().seconds);
+const chosenSound = () => ({ kind: soundKind.value, seconds: Number(soundSeconds.value) });
+for (const select of [soundKind, soundSeconds]) {
+  select.addEventListener('change', () => localStorage.setItem(SOUND_KEY, JSON.stringify(chosenSound())));
+}
+$('sound-test').addEventListener('click', () => playAlert(chosenSound()));
+
+function beep() {
+  if (soundToggle.checked) playAlert(chosenSound());
 }
 
 /** Abas de jogo do Ao vivo, com quantas mesas e avisos cada uma tem agora. */

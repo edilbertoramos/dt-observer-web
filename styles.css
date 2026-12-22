@@ -128,3 +128,4 @@ details.case[open] > summary::before { content: '▾ '; }
 .compare-road { margin: 6px 0; }
 .case-label.wide { display: block; width: auto; margin-bottom: 3px; }
 .road-name { text-transform: uppercase; font-weight: 800; color: var(--text); letter-spacing: .5px; }
+.badge.incomplete { background: #5a4a1c; color: #ffe7a3; margin-left: 8px; }
