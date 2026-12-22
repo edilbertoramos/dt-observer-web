@@ -135,3 +135,12 @@ button.danger:hover { background: #742828; }
 .road-legend { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
 .legend-match { color: #ffe25a; font-weight: 800; }
 .legend-pattern { color: #4cd787; font-weight: 800; }
+
+.coverage { grid-column: 1 / -1; background: var(--card, #1b2028); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.coverage summary { cursor: pointer; font-weight: 800; }
+.coverage-scroll { overflow-x: auto; margin: 8px 0 4px; }
+.coverage-table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+.coverage-table th, .coverage-table td { border-bottom: 1px solid var(--line); padding: 5px 12px; text-align: right; white-space: nowrap; }
+.coverage-table th { color: var(--muted); font-weight: 400; font-size: 12px; }
+.coverage-table th:first-child, .coverage-table td:first-child { text-align: left; font-weight: 800; }
+.coverage-table td.share { color: #7dffa5; font-weight: 800; }
