@@ -1,12 +1,13 @@
 // Liga as telas: login, painel ao vivo (com avisos) e sequências salvas.
 
-import { ForbiddenError, currentEmail, excludeSequence, loadLiveImages, loadLiveTables, loadMatchHistory, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
+import { ForbiddenError, currentEmail, excludeSequence, loadLiveImages, loadLiveTables, loadMatchHistory, loadReduced, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
 import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
 import { logAlerts, renderAlertLog } from './alertLog.mjs';
 import { DEFAULT_SOUND, SOUND_KINDS, SOUND_SECONDS, playAlert, unlockSound } from './sound.mjs';
 import { SIMULATION_HANDS, simulatedRow } from './simulate.mjs';
 import { renderSequences, resetSequencePaging } from './sequencesView.mjs';
+import { reducedIndex } from './reduced.mjs';
 import { renderHistory } from './historyView.mjs';
 
 const LIVE_POLL_MS = 5000;
@@ -148,6 +149,7 @@ async function refreshImages(rows) {
 async function refreshLive() {
   try {
     const rows = await loadLiveTables();
+    ensureReduced();
     await refreshImages(rows);
     if (simulationStart !== null) {
       const hands = Math.floor((Date.now() - simulationStart) / SIMULATION_HAND_MS);
@@ -162,7 +164,7 @@ async function refreshLive() {
       liveGame,
     ]);
     if (signature !== drawnSignature) {
-      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { minDigits: Number(liveMin.value), game: liveGame });
+      drawnAlerts = renderLive($('alerts'), $('tables'), rows, images, { minDigits: Number(liveMin.value), game: liveGame, reduced: reducedLookup });
       drawGameTabs(rows, drawnAlerts);
       drawnSignature = signature;
     }
@@ -242,12 +244,33 @@ async function openSequences() {
 }
 
 let historyRows = [];
+/**
+ * Sequências do cadastro que tiveram o início reduzido, para o selo "reduzida".
+ * Guardada aqui porque muda pouco: busca uma vez por sessão da página.
+ */
+let reducedLookup = null;
+let reducedLoading = false;
+
+async function ensureReduced() {
+  if (reducedLookup !== null || reducedLoading) return;
+  reducedLoading = true;
+  try {
+    reducedLookup = reducedIndex(await loadReduced());
+  } catch {
+    // Sem a lista a página segue igual, só sem o selo.
+    reducedLookup = new Map();
+  }
+  reducedLoading = false;
+  drawnSignature = null;
+  if (historyRows.length > 0) drawHistory();
+}
+
 function drawHistory() {
   const minDigits = Number.parseInt($('history-min').value, 10);
   renderHistory($('history'), filterHistory(historyRows, {
     minDigits: Number.isNaN(minDigits) ? 0 : minDigits,
     pattern: $('history-pattern').value,
-  }), { onExclude: excludeFromHistory });
+  }), { onExclude: excludeFromHistory, reduced: reducedLookup });
 }
 
 /** Exclui do cadastro a sequência do caso e recarrega o Histórico sem ela. */
@@ -264,6 +287,7 @@ async function openHistory() {
   status.textContent = 'Carregando…';
   try {
     historyRows = await loadMatchHistory();
+    ensureReduced();
     const select = $('history-pattern');
     const chosen = select.value;
     select.replaceChildren(new Option('Todos os padrões', ''), ...historyPatterns(historyRows).map((name) => new Option(name, name)));

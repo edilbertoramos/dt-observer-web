@@ -48,6 +48,19 @@ export const loadSequences = () => call('observer_sequences_list');
 const MISSING_FUNCTION = ['PGRST202', '42883'];
 
 /**
+ * Sequências do cadastro DT 23 que tiveram o início reduzido. Enquanto a função
+ * não existir no banco, devolve lista vazia: a página só não marca.
+ */
+export async function loadReduced() {
+  try {
+    return (await call('observer_reduced_list')) ?? [];
+  } catch (error) {
+    if (!MISSING_FUNCTION.includes(error?.code)) throw error;
+    return [];
+  }
+}
+
+/**
  * Histórico: os avisos gravados no banco (a partir de 5 resultados). Enquanto a
  * função nova não existir no banco, usa a antiga, que só tem os casos completos.
  */

@@ -2,6 +2,7 @@
 
 import { RESULT_LENGTH, compareResult, patternName, summarizeHistory } from './logic.mjs';
 import { comparedLetters, el, formatDateTime } from './dom.mjs';
+import { reducedInfo, reducedLabel } from './reduced.mjs';
 import { caseDetail } from './historyDetailView.mjs';
 
 const PERCENT = 100;
@@ -48,21 +49,23 @@ function streakLabel(streak) {
 
 const isComplete = (item) => (item.actual ?? '').length >= RESULT_LENGTH;
 
-function logSummary(item) {
+function logSummary(item, reduced) {
   const row = el('summary', 'seq-row');
   const compared = compareResult(item.expected, item.actual);
   // Em destaque: quantas letras iguais antes do padrão.
   row.append(el('span', 'badge', patternName(item.pattern)), el('span', 'digits', `${item.digits} dígitos`), ' ', comparedLetters(item.expected, compared.marks));
   const played = (item.actual ?? '').length;
   row.append(el('span', 'score', ` ${item.streak} seguidos · acertou ${item.hits} de ${played}`));
+  const info = reducedInfo(reduced, item.prefix, item.expected, item.is_inverse === true);
+  if (info) row.append(' ', el('span', 'badge reduced', reducedLabel(info)));
   if (played < RESULT_LENGTH) row.append(el('span', 'badge incomplete', `mesa incompleta · sumiu com ${played} de ${RESULT_LENGTH}`));
   row.append(el('span', 'muted', ` · ${item.seq_type}${item.is_inverse ? ' · inversa' : ''} · ${formatDateTime(item.observed_at)}`));
   return row;
 }
 
-function logRow(item, onExclude) {
+function logRow(item, onExclude, reduced) {
   const row = el('details', 'case');
-  row.append(logSummary(item));
+  row.append(logSummary(item, reduced));
   // O detalhe só é montado quando o caso é aberto: a lista pode ter milhares.
   row.addEventListener('toggle', () => {
     if (row.open && row.childElementCount === 1) row.append(caseDetail(item, onExclude));
@@ -70,7 +73,7 @@ function logRow(item, onExclude) {
   return row;
 }
 
-export function renderHistory(box, rows, { onExclude } = {}) {
+export function renderHistory(box, rows, { onExclude, reduced } = {}) {
   box.replaceChildren();
   if (rows.length === 0) {
     box.append(el('p', 'muted', 'Nenhum caso com esse filtro.'));
@@ -101,6 +104,6 @@ export function renderHistory(box, rows, { onExclude } = {}) {
     barChart(summary.perHand.map((item) => ({ label: `${item.hand}ª mão`, cases: item.cases })), total),
     el('h3', '', 'Registro de cada caso'),
     el('p', 'muted', incomplete > 0 ? `${times(incomplete)} a mesa sumiu antes da 10ª mão: aparecem aqui como mesa incompleta e não entram nas contas acima.` : 'Clique em um caso para ver os gráficos e as 10 mãos.'),
-    ...rows.map((item) => logRow(item, onExclude)),
+    ...rows.map((item) => logRow(item, onExclude, reduced)),
   );
 }

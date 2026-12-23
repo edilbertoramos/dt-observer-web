@@ -3,6 +3,7 @@
 import { compareRoads } from './compareRoads.mjs';
 import { GAME_ALL, matchRange, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey } from './logic.mjs';
 import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
+import { reducedInfo, reducedLabel } from './reduced.mjs';
 import { createRoad } from './road.mjs';
 
 /** "= resultado" comparado com o que já saiu, e o placar de acertos. */
@@ -25,11 +26,13 @@ function knownLine(row, actual, before) {
   return line;
 }
 
-function registeredLine(row, actual, pattern) {
+function registeredLine(row, actual, pattern, reduced) {
   const line = comparedStart(row, actual, row.matched_length - pattern.length);
   const times = row.count > 1 ? ` · ${row.count} cadastros` : '';
   const longer = (row.prefix_length ?? 0) > row.matched_length ? ` · cadastro tem ${row.prefix_length - pattern.length} antes do padrão` : '';
   line.append(` · ${row.seq_type}${times}${row.is_inverse ? ' · inversa' : ''}${longer}`);
+  const info = reducedInfo(reduced, row.prefix, row.result, row.is_inverse === true);
+  if (info) line.append(' ', el('span', 'badge reduced', reducedLabel(info)));
   return line;
 }
 
@@ -113,7 +116,7 @@ function trackedLine(tracked) {
   return line;
 }
 
-function alertCard(alert, image) {
+function alertCard(alert, image, reduced) {
   const card = el('article', 'card alert');
   card.append(roomHeader(alert.row, image), trackedLine(alert.tracked));
   const print = dataImage(image?.panel_image, 'panel-image', 'Print da mesa');
@@ -122,7 +125,7 @@ function alertCard(alert, image) {
   card.append(digitsBlock(alert), nextBlock(alert, actual));
   const known = matchBlock('Já observada, com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked.before ?? ''), actual,
     (row) => compareBlock(alert, row, (alert.tracked.before ?? '').length, 'Salva'));
-  const registered = matchBlock('Está no cadastro do app:', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? ''), actual,
+  const registered = matchBlock('Está no cadastro do app:', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? '', reduced), actual,
     (row) => compareBlock(alert, row, (row.matched_length ?? 0) - (alert.tracked.pattern ?? '').length, 'Cadastro'));
   if (known) card.append(known);
   if (registered) card.append(registered);
@@ -155,7 +158,7 @@ export function renderLive(alertsBox, tablesBox, rows, images, options) {
   const shownRows = inGameTab(rows, game);
   alertsBox.replaceChildren();
   if (shownAlerts.length === 0) alertsBox.append(el('p', 'muted', 'Nenhuma sala bateu com sequência já salva agora.'));
-  shownAlerts.forEach((alert) => alertsBox.append(alertCard(alert, images.get(tableKey(alert.row)))));
+  shownAlerts.forEach((alert) => alertsBox.append(alertCard(alert, images.get(tableKey(alert.row)), options.reduced)));
 
   tablesBox.replaceChildren();
   if (shownRows.length === 0) {
