@@ -72,7 +72,7 @@ export function renderSequences(tabsBox, box, countNode, sequences, text) {
   }
   const items = current ? current.items : [];
   const summary = el('p', 'muted origins', current ? `${current.name}: ${origins(items)}` : '');
-  box.replaceChildren(summary, ...(current ? [coverageBox(sequences, current.name)] : []), ...items.slice(0, shown).map(sequenceCard));
+  box.replaceChildren(summary, ...(current ? [coverageBox(sequences, current.name, groups.map((group) => group.name))] : []), ...items.slice(0, shown).map(sequenceCard));
   if (items.length > shown) {
     const more = el('button', 'more', `Mostrar mais (${shown} de ${items.length})`);
     more.type = 'button';

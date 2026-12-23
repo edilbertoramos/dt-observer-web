@@ -145,3 +145,5 @@ button.danger:hover { background: #742828; }
 .coverage-table th:first-child, .coverage-table td:first-child { text-align: left; font-weight: 800; }
 .coverage-table td.share { color: #7dffa5; font-weight: 800; }
 .coverage-invalid { color: #ff8a80; font-weight: 800; margin: 4px 0; }
+.coverage-table tr.total td { border-top: 2px solid var(--accent); border-bottom: 0; font-weight: 800; }
+.coverage-all { margin: 6px 0; font-weight: 700; }
