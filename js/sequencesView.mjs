@@ -5,10 +5,6 @@ import { REGISTERED_HOUSE, filterSequences, groupByPattern } from './logic.mjs';
 import { el, formatDateTime, letters } from './dom.mjs';
 import { createRoad } from './road.mjs';
 import { coverageBox } from './coverageView.mjs';
-import { COVERAGE_DIGITS } from './coverage.mjs';
-
-/** Menor tamanho mostrado na aba: o mesmo em que a cobertura começa. As menores já estão dentro das maiores. */
-const MIN_DIGITS = COVERAGE_DIGITS[0];
 
 /** Cada parte ocupa só as colunas que usa. */
 const PART = { minCols: 1, fit: true };
@@ -53,8 +49,7 @@ function origins(items) {
   return `${items.length - registered} do plugin · ${registered} do cadastro DT 23`;
 }
 
-export function renderSequences(tabsBox, box, countNode, allSequences, text) {
-  const sequences = allSequences.filter((item) => (item.before ?? '').length >= MIN_DIGITS);
+export function renderSequences(tabsBox, box, countNode, sequences, text) {
   const filtered = filterSequences(sequences, text);
   const total = filtered.length === sequences.length
     ? `${sequences.length} sequências`
@@ -71,7 +66,7 @@ export function renderSequences(tabsBox, box, countNode, allSequences, text) {
     button.addEventListener('click', () => {
       selected = group.name;
       shown = PAGE;
-      renderSequences(tabsBox, box, countNode, allSequences, text);
+      renderSequences(tabsBox, box, countNode, sequences, text);
     });
     tabsBox.append(button);
   }
@@ -83,7 +78,7 @@ export function renderSequences(tabsBox, box, countNode, allSequences, text) {
     more.type = 'button';
     more.addEventListener('click', () => {
       shown += PAGE;
-      renderSequences(tabsBox, box, countNode, allSequences, text);
+      renderSequences(tabsBox, box, countNode, sequences, text);
     });
     box.append(more);
   }
