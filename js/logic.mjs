@@ -49,6 +49,12 @@ export function patternName(suffix) {
   return PATTERN_NAMES[suffix] ?? PATTERN_NAMES[invert(suffix)] ?? suffix;
 }
 
+/** Mesas com padrão ativo (acompanhando os 10 resultados) primeiro; cada grupo mantém a ordem. Parada não sobe. */
+export function trackingFirst(rows) {
+  const active = (row) => Array.isArray(row.tracked) && row.tracked.length > 0 && !isStale(row);
+  return [...rows.filter(active), ...rows.filter((row) => !active(row))];
+}
+
 export function tableKey(row) {
   return `${row.observer_id}|${row.source_key}|${row.table_position}`;
 }

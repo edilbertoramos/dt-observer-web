@@ -1,7 +1,7 @@
 // Painel das leituras atuais e avisos de sala que bateu com sequência já salva.
 
 import { compareRoads } from './compareRoads.mjs';
-import { GAME_ALL, matchRange, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey } from './logic.mjs';
+import { GAME_ALL, matchRange, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey, trackingFirst } from './logic.mjs';
 import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
 import { reducedInfo, reducedLabel } from './reduced.mjs';
 import { createRoad } from './road.mjs';
@@ -155,7 +155,8 @@ export function renderLive(alertsBox, tablesBox, rows, images, options) {
   const alerts = buildAlerts(rows, options);
   const game = options.game ?? GAME_ALL;
   const shownAlerts = inGameTab(alerts, game, (alert) => alert.row);
-  const shownRows = inGameTab(rows, game);
+  // Mesas com padrão ativo (acompanhando os 10 resultados) vão para o topo; o resto mantém a ordem.
+  const shownRows = trackingFirst(inGameTab(rows, game));
   alertsBox.replaceChildren();
   if (shownAlerts.length === 0) alertsBox.append(el('p', 'muted', 'Nenhuma sala bateu com sequência já salva agora.'));
   shownAlerts.forEach((alert) => alertsBox.append(alertCard(alert, images.get(tableKey(alert.row)), options.reduced)));
