@@ -368,33 +368,6 @@ export function historyPatterns(rows) {
   return [...new Set(rows.map((row) => patternName(row.pattern)))].sort();
 }
 
-/**
- * Resumo do histórico de acertos: casos por número de acertos seguidos e por
- * acertos no total (0 a 10), acerto em cada mão e a maior sequência.
- */
-export function summarizeHistory(rows) {
-  const total = rows.length;
-  const streaks = Array.from({ length: RESULT_LENGTH + 1 }, (_, streak) => ({
-    streak,
-    cases: 0,
-  }));
-  for (const row of rows) streaks[Math.max(0, Math.min(RESULT_LENGTH, row.streak))].cases += 1;
-  const hitCounts = Array.from({ length: RESULT_LENGTH + 1 }, (_, count) => ({ count, cases: 0 }));
-  for (const row of rows) hitCounts[Math.max(0, Math.min(RESULT_LENGTH, row.hits))].cases += 1;
-  // Em quantos casos cada uma das 10 mãos bateu com o cadastrado.
-  const perHand = Array.from({ length: RESULT_LENGTH }, (_, index) => ({
-    hand: index + 1,
-    cases: rows.filter((row) => (row.expected ?? '')[index] !== undefined && row.expected[index] === (row.actual ?? '')[index]).length,
-  }));
-  return {
-    total,
-    streaks,
-    hitCounts,
-    perHand,
-    bestStreak: rows.reduce((best, row) => Math.max(best, row.streak), 0),
-  };
-}
-
 /** Como aparece a origem das sequências que vêm do cadastro do app. */
 export const REGISTERED_HOUSE = 'cadastro do app';
 

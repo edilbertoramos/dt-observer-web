@@ -1,6 +1,7 @@
 // Aba Histórico: como o cadastro do app se saiu nas sequências já observadas.
 
-import { RESULT_LENGTH, compareResult, patternName, summarizeHistory } from './logic.mjs';
+import { RESULT_LENGTH, compareResult, patternName } from './logic.mjs';
+import { summarizeHistory } from './historyStats.mjs';
 import { comparedLetters, el, formatDateTime } from './dom.mjs';
 import { reducedInfo, reducedLabel } from './reduced.mjs';
 import { caseDetail } from './historyDetailView.mjs';
@@ -15,19 +16,20 @@ function percent(part, total) {
   return total === 0 ? '0%' : `${Math.round((part / total) * PERCENT)}%`;
 }
 
-/** Barras: cada linha é quantas vezes aquilo aconteceu, do total de vezes. */
+/** Barras: cada linha é quantas vezes aquilo aconteceu, do total de vezes (`item.total`, quando cada linha tem o seu). */
 function barChart(items, total) {
   const chart = el('div', 'chart');
   for (const item of items) {
     const row = el('div', 'chart-row');
     const track = el('div', 'chart-track');
     const bar = el('div', 'chart-bar');
-    bar.style.width = `${total === 0 ? 0 : (item.cases / total) * PERCENT}%`;
+    const of = item.total ?? total;
+    bar.style.width = `${of === 0 ? 0 : (item.cases / of) * PERCENT}%`;
     track.append(bar);
     row.append(
       el('span', 'chart-label', item.label),
       track,
-      el('span', `chart-value${item.cases === 0 ? ' zero' : ''}`, `${times(item.cases)} · ${percent(item.cases, total)}`),
+      el('span', `chart-value${item.cases === 0 ? ' zero' : ''}`, item.total === undefined ? `${times(item.cases)} · ${percent(item.cases, of)}` : `${item.cases} de ${of} · ${percent(item.cases, of)}`),
     );
     chart.append(row);
   }
@@ -47,7 +49,6 @@ function streakLabel(streak) {
   return `Acertou ${streak} e errou a ${streak + 1}ª`;
 }
 
-const isComplete = (item) => (item.actual ?? '').length >= RESULT_LENGTH;
 
 function logSummary(item, reduced) {
   const row = el('summary', 'seq-row');
@@ -79,31 +80,32 @@ export function renderHistory(box, rows, { onExclude, reduced } = {}) {
     box.append(el('p', 'muted', 'Nenhum caso com esse filtro.'));
     return;
   }
-  // As contas usam só os casos com as 10 mãos; os incompletos ficam na lista.
-  const complete = rows.filter(isComplete);
-  const incomplete = rows.length - complete.length;
-  const summary = summarizeHistory(complete);
-  const total = summary.total;
-  const firstHand = summary.perHand[0].cases;
+  const summary = summarizeHistory(rows);
+  const firstHand = summary.perHand[0];
   const tiles = el('div', 'tiles');
   tiles.append(
-    tile('Bateu com o cadastro', times(total)),
-    tile('Acertou a 1ª mão', `${times(firstHand)} de ${total}`),
+    tile('Bateu com o cadastro', times(summary.total)),
+    tile('Acertou a 1ª mão', `${times(firstHand.cases)} de ${firstHand.total}`),
     tile('Maior sequência de acertos', summary.bestStreak === 1 ? '1 mão' : `${summary.bestStreak} mãos`),
   );
+  const split = summary.incomplete === 0
+    ? 'Todos os casos têm as 10 mãos.'
+    : `${summary.completeTotal} com as 10 mãos · ${summary.incomplete} com a mesa incompleta (sumiu antes da 10ª). Os incompletos entram onde já dá para saber: nas mãos que foram jogadas e no primeiro erro, quando ele já saiu.`;
+  const undecided = summary.undecided > 0 ? ` Ficam de fora ${times(summary.undecided)} em que a mesa sumiu sem ter errado ainda.` : '';
   box.append(
     tiles,
+    el('p', 'muted history-split', split),
     el('h3', '', 'Até onde acertou sem errar'),
-    el('p', 'muted', `Das ${times(total)} que bateu, onde veio o primeiro erro.`),
-    barChart(summary.streaks.map((item) => ({ label: streakLabel(item.streak), cases: item.cases })), total),
+    el('p', 'muted', `Casos em que já se sabe onde veio o primeiro erro: ${summary.streakTotal}.${undecided}`),
+    barChart(summary.streaks.map((item) => ({ label: streakLabel(item.streak), cases: item.cases })), summary.streakTotal),
     el('h3', '', 'Quantas das 10 mãos acertou'),
-    el('p', 'muted', 'Contando todas as 10 mãos, mesmo depois de errar.'),
-    barChart(summary.hitCounts.map((item) => ({ label: `${item.count} de ${RESULT_LENGTH}`, cases: item.cases })), total),
+    el('p', 'muted', `Só os casos com as 10 mãos (${summary.completeTotal}), contando todas, mesmo depois de errar.`),
+    barChart(summary.hitCounts.map((item) => ({ label: `${item.count} de ${RESULT_LENGTH}`, cases: item.cases })), summary.completeTotal),
     el('h3', '', 'Acerto em cada mão'),
-    el('p', 'muted', 'Em quantas vezes o cadastro acertou a 1ª mão, a 2ª, a 3ª…'),
-    barChart(summary.perHand.map((item) => ({ label: `${item.hand}ª mão`, cases: item.cases })), total),
+    el('p', 'muted', 'Em cada mão, quantos acertaram de quantos chegaram a jogar aquela mão.'),
+    barChart(summary.perHand.map((item) => ({ label: `${item.hand}ª mão`, cases: item.cases, total: item.total })), 0),
     el('h3', '', 'Registro de cada caso'),
-    el('p', 'muted', incomplete > 0 ? `${times(incomplete)} a mesa sumiu antes da 10ª mão: aparecem aqui como mesa incompleta e não entram nas contas acima.` : 'Clique em um caso para ver os gráficos e as 10 mãos.'),
+    el('p', 'muted', 'Clique em um caso para ver os gráficos e as 10 mãos.'),
     ...rows.map((item) => logRow(item, onExclude, reduced)),
   );
 }
