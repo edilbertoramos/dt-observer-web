@@ -43,7 +43,26 @@ export function onSessionChange(listener) {
 
 export const loadLiveTables = () => call('observer_live_list');
 export const loadLiveImages = (since) => call('observer_live_images', { p_since: since });
-export const loadSequences = () => call('observer_sequences_list');
+
+/** A API devolve no máximo este tanto de linhas por pedido. */
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 20;
+/** O máximo que a função do banco aceita devolver. */
+const SEQUENCES_LIMIT = 5000;
+
+/** Sequências gravadas pelo plugin, das mais recentes para as antigas, buscadas em páginas. */
+export async function loadSequences() {
+  const all = [];
+  for (let page = 0; page * PAGE_SIZE < SEQUENCES_LIMIT; page += 1) {
+    const { data, error } = await supabase
+      .rpc('observer_sequences_list', { p_limit: SEQUENCES_LIMIT })
+      .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    all.push(...(data ?? []));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return all;
+}
 /** Código do Postgres/PostgREST para "essa função não existe". */
 const MISSING_FUNCTION = ['PGRST202', '42883'];
 
@@ -72,9 +91,6 @@ export async function loadMatchHistory() {
     return call('observer_match_history');
   }
 }
-
-const PAGE_SIZE = 1000;
-const MAX_PAGES = 20;
 
 /**
  * Cadastro do app (tabela sequences) de um tipo, sem as rejeitadas. A API
