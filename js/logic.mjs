@@ -42,6 +42,9 @@ const PATTERN_NAMES = {
   DDTTTDTD: '2-3-1-1-1',
 };
 
+/** Nomes de todos os padrões acompanhados, na ordem da lista. */
+export const KNOWN_PATTERNS = Object.values(PATTERN_NAMES);
+
 /** Troca D por T e T por D. */
 export function invert(sequence) {
   return [...sequence].map((letter) => (letter === 'D' ? 'T' : letter === 'T' ? 'D' : letter)).join('');

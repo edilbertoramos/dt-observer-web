@@ -1,7 +1,7 @@
 // Sequências observadas já salvas: uma subaba por padrão, cada sequência
 // desenhada como dois Big Roads: antes e padrão juntos = resultado.
 
-import { REGISTERED_HOUSE, filterSequences, groupByPattern } from './logic.mjs';
+import { KNOWN_PATTERNS, REGISTERED_HOUSE, filterSequences, groupByPattern } from './logic.mjs';
 import { el, formatDateTime, letters } from './dom.mjs';
 import { createRoad } from './road.mjs';
 import { coverageBox } from './coverageView.mjs';
@@ -55,7 +55,9 @@ export function renderSequences(tabsBox, box, countNode, sequences, text) {
     ? `${sequences.length} sequências`
     : `${filtered.length} de ${sequences.length} sequências`;
   countNode.textContent = `${total} · ${origins(filtered)}`;
-  const groups = groupByPattern(filtered);
+  const found = groupByPattern(filtered);
+  // Padrão ainda sem nenhuma sequência também ganha subaba, para mostrar a cobertura dele.
+  const groups = [...found, ...KNOWN_PATTERNS.filter((name) => !found.some((group) => group.name === name)).map((name) => ({ name, items: [] }))];
   const current = groups.find((group) => group.name === selected) ?? groups[0] ?? null;
   selected = current?.name ?? null;
 
