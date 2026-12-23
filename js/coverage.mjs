@@ -8,8 +8,8 @@ export const COVERAGE_DIGITS = [19, 20, 21, 22, 23];
 
 /** Letras logo antes do padrão que são sempre as mesmas (a entrada). */
 const LEAD_IN = 3;
-/** No 3-3-1 e no 3-1-3-1 a entrada é só a letra contrária ao começo do padrão. */
-const LEAD_IN_BY_PATTERN = { '3-3-1': 1, '3-1-3-1': 1 };
+/** No 3-3-1 e no 3-1-3-1 a entrada é só a letra contrária ao começo do padrão; no 2-3-1-1-1 são duas. */
+const LEAD_IN_BY_PATTERN = { '3-3-1': 1, '3-1-3-1': 1, '2-3-1-1-1': 2 };
 
 /** Só mesas de bacará entram; as outras só valem para o próprio jogo. */
 const COVERAGE_GAME = 'baccarat';

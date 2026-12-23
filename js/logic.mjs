@@ -37,6 +37,9 @@ const PATTERN_NAMES = {
   DDTTDDTD: '2-2-2-1-1',
   DDTDT: '2-1-1-1',
   DDTDDTDDTDT: '2-1-2-1-2-1-1-1',
+  DDDTTDT: '3-2-1-1',
+  DDDTTDDTD: '3-2-2-1-1',
+  DDTTTDTD: '2-3-1-1-1',
 };
 
 /** Troca D por T e T por D. */
