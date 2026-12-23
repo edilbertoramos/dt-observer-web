@@ -68,15 +68,16 @@ export function patternCoverage(sequences, name) {
   return { rows, invalid };
 }
 
-/** Soma das linhas: todos os tamanhos de um padrão, ou vários padrões juntos. */
-export function coverageTotal(rows) {
-  const sum = (key) => rows.reduce((total, row) => total + row[key], 0);
-  const reach = sum('reach');
-  const possible = sum('possible');
-  return { exact: sum('exact'), reach, possible, missing: possible - reach, share: possible > 0 ? reach / possible : 0 };
-}
-
-/** Total de todos os padrões em `names`, em todos os tamanhos. */
+/**
+ * Todos os padrões de `names` juntos, tamanho por tamanho. Não soma um tamanho
+ * com outro: quem tem todas as de 22 já tem as de 19, 20 e 21 dentro delas.
+ */
 export function overallCoverage(sequences, names) {
-  return coverageTotal(names.flatMap((name) => patternCoverage(sequences, name).rows));
+  const perPattern = names.map((name) => patternCoverage(sequences, name).rows);
+  return COVERAGE_DIGITS.map((digits, index) => {
+    const sum = (key) => perPattern.reduce((total, rows) => total + rows[index][key], 0);
+    const reach = sum('reach');
+    const possible = sum('possible');
+    return { digits, exact: sum('exact'), reach, possible, missing: possible - reach, share: possible > 0 ? reach / possible : 0 };
+  });
 }
