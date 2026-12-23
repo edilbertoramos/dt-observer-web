@@ -40,6 +40,6 @@ export function coverageBox(sequences, name, names = [name]) {
   tables.append(coverageTable(`Padrão ${name}`, rows), coverageTable(`Geral dos ${names.length} padrões`, overallCoverage(sequences, names)));
   box.append(tables);
   if (invalid > 0) box.append(el('p', 'coverage-invalid', `Fora da regra dos dígitos fixos antes do padrão: ${number.format(invalid)} (não entram na conta).`));
-  box.append(el('p', 'muted', 'Alcance: sequências com aquele tamanho mais as maiores cortadas para ele (só quando o corte começa com dois dígitos diferentes); repetida e inversa contam uma vez. Cada sequência é conferida: dígitos fixos antes do padrão e 1º diferente do 2º. Possíveis: o que precisa existir para cobrir tudo naquele tamanho; quem tem todas as de 22 já tem as menores. Só bacará e cadastro DT 23.'));
+  box.append(el('p', 'muted', 'Alcance: sequências com aquele tamanho mais as maiores cortadas para ele (só quando o corte começa com dois dígitos diferentes); repetida e inversa contam uma vez. Cada sequência é conferida: dígitos fixos antes do padrão e 1º diferente do 2º. Possíveis: o que precisa existir para cobrir tudo naquele tamanho; quem tem todas as de 23 já tem as menores. Só bacará e cadastro DT 23.'));
   return box;
 }

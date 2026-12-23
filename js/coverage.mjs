@@ -4,7 +4,7 @@
 import { REGISTERED_HOUSE, invert, patternName } from './logic.mjs';
 
 /** Tamanhos mostrados: letras antes do padrão. */
-export const COVERAGE_DIGITS = [19, 20, 21, 22];
+export const COVERAGE_DIGITS = [19, 20, 21, 22, 23];
 
 /** Letras logo antes do padrão que são sempre as mesmas (a entrada). */
 const LEAD_IN = 3;
@@ -70,7 +70,7 @@ export function patternCoverage(sequences, name) {
 
 /**
  * Todos os padrões de `names` juntos, tamanho por tamanho. Não soma um tamanho
- * com outro: quem tem todas as de 22 já tem as de 19, 20 e 21 dentro delas.
+ * com outro: quem tem todas as do maior tamanho já tem as menores dentro delas.
  */
 export function overallCoverage(sequences, names) {
   const perPattern = names.map((name) => patternCoverage(sequences, name).rows);
