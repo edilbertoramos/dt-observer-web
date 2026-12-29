@@ -1,16 +1,16 @@
 // Detalhe de um caso do Histórico, aberto ao clicar: o que a mesa tinha, o
 // trecho que bateu com o cadastro e a comparação mão a mão.
 
-import { RESULT_LENGTH, historyDetail } from './logic.mjs';
+import { PLUGIN_SEQ_TYPE, RESULT_LENGTH, historyDetail } from './logic.mjs';
 import { compareRoads } from './compareRoads.mjs';
 import { el } from './dom.mjs';
 
 /** Tabela mão a mão: o que o cadastro dizia, o que saiu e se acertou. */
-function handsTable(hands) {
+function handsTable(hands, expectedLabel) {
   const table = el('table', 'hands');
   const rows = [
     ['Mão', (hand) => el('th', '', String(hand.hand))],
-    ['Cadastro', (hand) => el('td', `letter ${hand.expected}`, hand.expected)],
+    [expectedLabel, (hand) => el('td', `letter ${hand.expected}`, hand.expected)],
     ['Mesa', (hand) => el('td', `letter ${hand.actual}`, hand.actual || '–')],
     ['Acertou', (hand) => (hand.hit === null ? el('td', '', '') : el('td', hand.hit ? 'ok' : 'no', hand.hit ? '✓' : '✗'))],
   ];
@@ -95,9 +95,11 @@ export function caseDetail(item, onExclude) {
   const matched = `${detail.matchedBefore}${detail.pattern}`;
   const played = item.actual.length;
   const where = [item.room, item.house, item.game].filter(Boolean).join(' · ');
+  const fromPlugin = item.seq_type === PLUGIN_SEQ_TYPE;
+  const source = fromPlugin ? 'registro do plugin' : 'cadastro';
   box.append(
     digitsLine(detail.matchedBefore.length),
-    el('p', 'muted', `${where ? `${where}` : ''}${item.is_inverse ? ` · pela inversa: no cadastro está como ${detail.registeredPrefix}` : ''}.`),
+    el('p', 'muted', `${where ? `${where}` : ''}${item.is_inverse ? ` · pela inversa: no ${source} está como ${detail.registeredPrefix}` : ''}.`),
     compareRoads({
       table: `${item.sequence}${item.actual}`,
       from: detail.unmatched.length,
@@ -106,14 +108,15 @@ export function caseDetail(item, onExclude) {
       prefix: typeof item.prefix === 'string' && item.prefix.endsWith(matched) ? item.prefix : matched,
       result: item.expected,
       patternLength: detail.pattern.length,
-      label: 'Cadastro',
+      label: fromPlugin ? 'Plugin' : 'Cadastro',
       inverse: item.is_inverse === true,
     }),
     el('div', 'case-title', `Resultado: as ${RESULT_LENGTH} mãos depois do padrão`),
-    handsTable(detail.hands),
-    el('p', 'muted', `${played < RESULT_LENGTH ? `Mesa incompleta: sumiu com ${played} de ${RESULT_LENGTH} mãos. ` : ''}${item.streak} seguidos desde a 1ª mão · acertou ${item.hits} de ${played}${item.is_inverse ? ` · no cadastro o resultado está como ${detail.registeredResult}` : ''}.`),
+    handsTable(detail.hands, fromPlugin ? 'Plugin' : 'Cadastro'),
+    el('p', 'muted', `${played < RESULT_LENGTH ? `Mesa incompleta: sumiu com ${played} de ${RESULT_LENGTH} mãos. ` : ''}${item.streak} seguidos desde a 1ª mão · acertou ${item.hits} de ${played}${item.is_inverse ? ` · no ${source} o resultado está como ${detail.registeredResult}` : ''}.`),
   );
   // Só com a sequência inteira do cadastro dá para dizer ao banco qual excluir.
-  if (typeof onExclude === 'function' && typeof item.prefix === 'string' && item.prefix !== '') box.append(excludeBlock(item, onExclude));
+  // Registro do plugin não é do cadastro: não tem o que excluir de lá.
+  if (!fromPlugin && typeof onExclude === 'function' && typeof item.prefix === 'string' && item.prefix !== '') box.append(excludeBlock(item, onExclude));
   return box;
 }

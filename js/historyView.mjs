@@ -1,6 +1,6 @@
 // Aba Histórico: como o cadastro do app se saiu nas sequências já observadas.
 
-import { RESULT_LENGTH, compareResult, patternName } from './logic.mjs';
+import { PLUGIN_SEQ_TYPE, RESULT_LENGTH, compareResult, patternName } from './logic.mjs';
 import { summarizeHistory } from './historyStats.mjs';
 import { comparedLetters, el, formatDateTime } from './dom.mjs';
 import { reducedInfo, reducedLabel } from './reduced.mjs';
@@ -60,7 +60,7 @@ function logSummary(item, reduced) {
   const info = reducedInfo(reduced, item.prefix, item.expected, item.is_inverse === true);
   if (info) row.append(' ', el('span', 'badge reduced', reducedLabel(info)));
   if (played < RESULT_LENGTH) row.append(el('span', 'badge incomplete', `mesa incompleta · sumiu com ${played} de ${RESULT_LENGTH}`));
-  row.append(el('span', 'muted', ` · ${item.seq_type}${item.is_inverse ? ' · inversa' : ''} · ${formatDateTime(item.observed_at)}`));
+  row.append(el('span', 'muted', ` · ${item.seq_type === PLUGIN_SEQ_TYPE ? 'registro do plugin' : item.seq_type}${item.is_inverse ? ' · inversa' : ''} · ${formatDateTime(item.observed_at)}`));
   return row;
 }
 

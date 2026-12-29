@@ -4,6 +4,8 @@
 export const STALE_AFTER_MS = 90_000;
 /** Tipo do cadastro do app para a sequência pequena: fica fora dos avisos e do Histórico. */
 export const SMALL_SEQ_TYPE = 'DT_19_10';
+/** No Histórico: o caso bateu com um registro do plugin, não com o cadastro do app. */
+export const PLUGIN_SEQ_TYPE = 'PLUGIN';
 /** Jogos de painel escuro, lidos pelo plugin; não se misturam com o baccarat. */
 export const DARK_GAMES = ['dragon tiger', 'bac bo'];
 /** Abas de jogo do Ao vivo. Tudo o que não é de painel escuro conta como baccarat. */
@@ -296,8 +298,8 @@ export function filterHistory(rows, { minDigits = 0, pattern = '' } = {}) {
   return rows.filter((row) => row.digits >= minDigits
     && (pattern === '' || patternName(row.pattern) === pattern)
     && row.seq_type !== SMALL_SEQ_TYPE
-    // O cadastro do app é de baccarat: Bac Bo e Dragon Tiger não entram.
-    && !DARK_GAMES.includes(row.game));
+    // O cadastro do app é de baccarat: Bac Bo e Dragon Tiger só entram pelos registros do plugin.
+    && (row.seq_type === PLUGIN_SEQ_TYPE || !DARK_GAMES.includes(row.game)));
 }
 
 /**
