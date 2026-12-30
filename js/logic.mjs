@@ -99,6 +99,17 @@ function isOwnRecord(item, tracked, row) {
 }
 
 /**
+ * Com quantas letras antes do padrão uma sequência salva pelo plugin bateu. O
+ * banco manda `matched_length` (trecho igual, com o padrão); sem ele, vale o
+ * prefixo inteiro, como era quando só batia a sequência igual.
+ */
+export function knownDigits(item, tracked) {
+  return item?.matched_length == null
+    ? (tracked.before ?? '').length
+    : item.matched_length - (tracked.pattern ?? '').length;
+}
+
+/**
  * Avisos: um por padrão em acompanhamento que já existe nas sequências salvas
  * (`known`) ou no cadastro do app (`registered`). Mesas paradas não avisam.
  * `minDigits` é o mínimo de letras iguais antes do padrão para valer.
@@ -109,13 +120,13 @@ export function buildAlerts(rows, { minDigits = 0 } = {}) {
     if (isStale(row)) continue;
     for (const tracked of list(row.tracked)) {
       const patternLength = (tracked.pattern ?? '').length;
-      // Letras iguais antes do padrão: nas salvas, o prefixo guardado; no cadastro, o que bateu menos o padrão.
+      // Letras iguais antes do padrão: o trecho que bateu menos o padrão, nas salvas e no cadastro.
       const dark = DARK_GAMES.includes(row.game);
       // Bac Bo e Dragon Tiger só batem com sequências do próprio jogo; o cadastro do app é de baccarat.
       const sameGame = (item) => (dark ? item.game === row.game : !DARK_GAMES.includes(item.game));
-      const known = (tracked.before ?? '').length >= minDigits
-        ? list(tracked.known).filter((item) => sameGame(item) && !isOwnRecord(item, tracked, row))
-        : [];
+      const known = list(tracked.known)
+        .filter((item) => knownDigits(item, tracked) >= minDigits && sameGame(item) && !isOwnRecord(item, tracked, row))
+        .sort((a, b) => knownDigits(b, tracked) - knownDigits(a, tracked));
       const registered = (dark ? [] : list(tracked.registered)).filter((item) =>
         item.seq_type !== SMALL_SEQ_TYPE && (item.matched_length == null || item.matched_length - patternLength >= minDigits))
         .sort((a, b) => (b.matched_length ?? 0) - (a.matched_length ?? 0));
@@ -127,7 +138,8 @@ export function buildAlerts(rows, { minDigits = 0 } = {}) {
         known,
         registered,
         digits: Math.max(
-          known.length > 0 ? (tracked.before ?? '').length : 0,
+          0,
+          ...known.map((item) => knownDigits(item, tracked)),
           ...registered.map((item) => (item.matched_length ?? 0) - patternLength),
         ),
       });
@@ -267,9 +279,8 @@ export function nextVotes(expectedResults, actual) {
  */
 export function alertResults(alert) {
   const patternLength = (alert.tracked.pattern ?? '').length;
-  const beforeLength = (alert.tracked.before ?? '').length;
   return [
-    ...alert.known.map((row) => ({ result: row.result, digits: beforeLength })),
+    ...alert.known.map((row) => ({ result: row.result, digits: knownDigits(row, alert.tracked) })),
     ...alert.registered.map((row) => ({ result: row.result, digits: (row.matched_length ?? 0) - patternLength })),
   ].sort((a, b) => b.digits - a.digits);
 }
@@ -309,7 +320,8 @@ export function filterHistory(rows, { minDigits = 0, pattern = '' } = {}) {
  * @returns {{ sequence: string, from: number, to: number, resultsFrom: number }}
  */
 export function matchRange(tableSequence, tracked, digits) {
-  const upto = `${tracked.before ?? ''}${tracked.pattern ?? ''}`;
+  // Contagem que continuou depois do embaralhamento: vale o gráfico antigo, que o plugin manda em `upto`.
+  const upto = tracked.upto || `${tracked.before ?? ''}${tracked.pattern ?? ''}`;
   const results = tracked.results ?? '';
   const end = (tableSequence ?? '').length - results.length;
   // Se a leitura da mesa não terminar no que está sendo acompanhado, usa só o trecho acompanhado.

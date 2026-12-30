@@ -4,7 +4,7 @@
 import { REGISTERED_HOUSE, invert, patternName } from './logic.mjs';
 
 /** Tamanhos mostrados: letras antes do padrão. */
-export const COVERAGE_DIGITS = [19, 20, 21, 22, 23];
+export const COVERAGE_DIGITS = [19, 20, 21, 22, 23, 24, 25];
 
 /** Letras logo antes do padrão que são sempre as mesmas (a entrada). */
 const LEAD_IN = 3;

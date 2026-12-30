@@ -1,7 +1,7 @@
 // Painel das leituras atuais e avisos de sala que bateu com sequência já salva.
 
 import { compareRoads } from './compareRoads.mjs';
-import { GAME_ALL, matchRange, alertResults, buildAlerts, compareResult, inGameTab, isStale, nextLetters, patternName, roomLabel, tableKey, trackingFirst } from './logic.mjs';
+import { alertResults, buildAlerts, compareResult, GAME_ALL, inGameTab, isStale, knownDigits, matchRange, nextLetters, patternName, roomLabel, tableKey, trackingFirst } from './logic.mjs';
 import { comparedLetters, copyButton, dataImage, el, formatClock, formatDateTime, letters } from './dom.mjs';
 import { reducedInfo, reducedLabel } from './reduced.mjs';
 import { createRoad } from './road.mjs';
@@ -18,8 +18,8 @@ function comparedStart(row, actual, digits) {
   return line;
 }
 
-function knownLine(row, actual, before) {
-  const line = comparedStart(row, actual, before.length);
+function knownLine(row, actual, tracked) {
+  const line = comparedStart(row, actual, knownDigits(row, tracked));
   const times = row.sightings_count > 1 ? ` · vista ${row.sightings_count}×` : '';
   const where = [row.house, row.game].filter(Boolean).join(' · ');
   line.append(` ${row.is_inverse ? '· inversa ' : ''}${times}${where ? ` · ${where}` : ''} · ${formatDateTime(row.last_seen_at)}`);
@@ -67,7 +67,7 @@ const LETTER_NAMES = { D: 'D (vermelho)', T: 'T (azul)' };
 function digitsBlock(alert) {
   const pattern = alert.tracked.pattern ?? '';
   const found = new Set([
-    ...alert.known.map(() => (alert.tracked.before ?? '').length),
+    ...alert.known.map((row) => knownDigits(row, alert.tracked)),
     ...alert.registered.map((row) => row.matched_length - pattern.length),
   ]);
   const block = el('div', 'digits-box');
@@ -113,6 +113,7 @@ function trackedLine(tracked) {
   line.append(letters(`${before}${pattern}`, [{ from: before.length, to: before.length + pattern.length, className: 'in-pattern' }]));
   line.append(el('span', 'muted', ` → ${results.length}/10 `));
   if (results) line.append(letters(results));
+  if (tracked.upto) line.append(el('span', 'badge incomplete', 'continuou depois do embaralhamento'));
   return line;
 }
 
@@ -123,8 +124,8 @@ function alertCard(alert, image, reduced) {
   card.append(print ?? createRoad(alert.row.sequence));
   const actual = alert.tracked.results ?? '';
   card.append(digitsBlock(alert), nextBlock(alert, actual));
-  const known = matchBlock('Já observada, com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked.before ?? ''), actual,
-    (row) => compareBlock(alert, row, (alert.tracked.before ?? '').length, 'Salva'));
+  const known = matchBlock('Já observada, com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked), actual,
+    (row) => compareBlock(alert, row, knownDigits(row, alert.tracked), 'Salva'));
   const registered = matchBlock('Está no cadastro do app:', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? '', reduced), actual,
     (row) => compareBlock(alert, row, (row.matched_length ?? 0) - (alert.tracked.pattern ?? '').length, 'Cadastro'));
   if (known) card.append(known);
