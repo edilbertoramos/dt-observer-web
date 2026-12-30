@@ -22,7 +22,7 @@ function knownLine(row, actual, tracked) {
   const line = comparedStart(row, actual, knownDigits(row, tracked));
   const times = row.sightings_count > 1 ? ` · vista ${row.sightings_count}×` : '';
   const where = [row.house, row.game].filter(Boolean).join(' · ');
-  line.append(` ${row.is_inverse ? '· inversa ' : ''}${times}${where ? ` · ${where}` : ''} · ${formatDateTime(row.last_seen_at)}`);
+  line.append(` · plugin ${row.is_inverse ? '· inversa ' : ''}${times}${where ? ` · ${where}` : ''} · ${formatDateTime(row.last_seen_at)}`);
   return line;
 }
 
@@ -124,9 +124,9 @@ function alertCard(alert, image, reduced) {
   card.append(print ?? createRoad(alert.row.sequence));
   const actual = alert.tracked.results ?? '';
   card.append(digitsBlock(alert), nextBlock(alert, actual));
-  const known = matchBlock('Já observada, com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked), actual,
-    (row) => compareBlock(alert, row, knownDigits(row, alert.tracked), 'Salva'));
-  const registered = matchBlock('Está no cadastro do app:', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? '', reduced), actual,
+  const known = matchBlock('Do plugin (já observada), com estes resultados:', alert.known, (row, results) => knownLine(row, results, alert.tracked), actual,
+    (row) => compareBlock(alert, row, knownDigits(row, alert.tracked), 'Plugin'));
+  const registered = matchBlock('Do cadastro do app (DT 23):', alert.registered, (row, results) => registeredLine(row, results, alert.tracked.pattern ?? '', reduced), actual,
     (row) => compareBlock(alert, row, (row.matched_length ?? 0) - (alert.tracked.pattern ?? '').length, 'Cadastro'));
   if (known) card.append(known);
   if (registered) card.append(registered);
