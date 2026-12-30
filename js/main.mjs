@@ -1,7 +1,7 @@
 // Liga as telas: login, painel ao vivo (com avisos) e sequências salvas.
 
 import { ForbiddenError, currentEmail, excludeSequence, loadLiveImages, loadLiveTables, loadMatchHistory, loadReduced, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
-import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey } from './logic.mjs';
+import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey, carriedOnly } from './logic.mjs';
 import { renderLive } from './liveView.mjs';
 import { logAlerts, renderAlertLog } from './alertLog.mjs';
 import { DEFAULT_SOUND, SOUND_KINDS, SOUND_SECONDS, playAlert, unlockSound } from './sound.mjs';
@@ -216,7 +216,7 @@ function startPolling() {
 }
 
 function drawSequences() {
-  renderSequences($('seq-tabs'), $('sequences'), $('seq-count'), sequences, $('seq-search').value);
+  renderSequences($('seq-tabs'), $('sequences'), $('seq-count'), carriedOnly(sequences, $('seq-carried').checked), $('seq-search').value);
 }
 
 /** O cadastro do app muda pouco e é grande: busca uma vez por sessão da página. */
@@ -342,6 +342,8 @@ for (const button of document.querySelectorAll('[data-tab]')) button.addEventLis
 
 $('history-min').addEventListener('change', drawHistory);
 $('history-pattern').addEventListener('change', drawHistory);
+
+$('seq-carried').addEventListener('change', () => { resetSequencePaging(); drawSequences(); });
 
 let searchTimer = null;
 $('seq-search').addEventListener('input', () => {

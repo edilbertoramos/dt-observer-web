@@ -226,8 +226,13 @@ export function filterSequences(sequences, text) {
   return sequences.filter((item) => {
     const full = `${item.before}${item.pattern}`;
     return full.includes(query) || item.result.includes(query)
-      || `${item.house} ${item.game}`.toUpperCase().includes(query);
+      || `${item.room ?? ''} ${item.house} ${item.game}`.toUpperCase().includes(query);
   });
+}
+
+/** Só as sequências completadas com mãos do gráfico novo, depois do embaralhamento (para conferência). */
+export function carriedOnly(sequences, only) {
+  return only ? sequences.filter((item) => item.carried_results > 0) : sequences;
 }
 
 /** Agrupa por padrão (direta e inversa juntas), do mais frequente ao menos. */

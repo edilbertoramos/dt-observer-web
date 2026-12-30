@@ -34,7 +34,11 @@ function sequenceCard(item) {
   text.append(letters(full, [{ from: before.length, to: full.length, className: 'in-pattern' }]), ' = ', letters(item.result));
   card.append(text);
   const times = item.sightings_count > 1 ? `vista ${item.sightings_count}× · ` : '';
-  card.append(el('div', 'muted', `${times}${before.length} antes do padrão · ${[item.house, item.game].filter(Boolean).join(' · ')} · ${formatDateTime(item.last_seen_at)}`));
+  card.append(el('div', 'muted', `${times}${before.length} antes do padrão · ${[item.room, item.house, item.game].filter(Boolean).join(' · ')} · ${formatDateTime(item.last_seen_at)}`));
+  // Contagem que continuou depois do embaralhamento: marcada para conferência.
+  if (item.carried_results > 0) {
+    card.append(el('div', 'badge incomplete', `continuou depois do embaralhamento · as ${item.carried_results} últimas mãos são do gráfico novo`));
+  }
   return card;
 }
 
