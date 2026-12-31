@@ -1,7 +1,7 @@
 {
   "name": "DT Robô",
   "short_name": "DT Robô",
-  "description": "Painel do DT Observer: mesas ao vivo, sequências e histórico.",
+  "description": "Painel do DT Robô: mesas ao vivo, sequências e histórico.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
