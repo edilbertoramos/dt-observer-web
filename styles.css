@@ -2,6 +2,8 @@
   color-scheme: dark;
   --bg: #111418; --card: #1a1f26; --line: #2b323c; --text: #e8eaed; --muted: #9aa3af;
   --banker: #ff6b6b; --player: #6ea8ff; --accent: #f0b429; --problem: #ff8a80;
+  /* Origem da sequência: plugin (verde) e cadastro do app DT 23 (roxo). */
+  --from-plugin: #4cd4a0; --from-registered: #c39bff;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -148,3 +150,13 @@ button.danger:hover { background: #742828; }
 .coverage-tables { display: flex; flex-wrap: wrap; gap: 4px 28px; }
 .coverage-title { font-weight: 800; font-size: 13px; margin-bottom: 2px; }
 .badge.reduced { background: #3a2a5c; color: #e0ccff; }
+.totals { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.stat { flex: 1 1 110px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; }
+.stat strong { font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 13px; }
+.stat.main { border-color: var(--accent); }
+.stat.main strong { color: var(--accent); }
+.stat.plugin { border-color: var(--from-plugin); }
+.stat.plugin strong { color: var(--from-plugin); }
+.stat.registered { border-color: var(--from-registered); }
+.stat.registered strong { color: var(--from-registered); }

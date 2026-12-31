@@ -1,7 +1,8 @@
 // Liga as telas: login, painel ao vivo (com avisos) e sequências salvas.
 
 import { ForbiddenError, currentEmail, excludeSequence, loadLiveImages, loadLiveTables, loadMatchHistory, loadReduced, loadRegistered, loadSequences, onSessionChange, signIn, signOut } from './api.mjs';
-import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey, carriedOnly } from './logic.mjs';
+import { BIG_SEQ_TYPE, GAME_ALL, GAME_TABS, filterHistory, fromRegistered, historyPatterns, inGameTab, isStale, newAlertKeys, tableKey, carriedOnly, sequenceTotals } from './logic.mjs';
+import { renderTotals } from './totalsView.mjs';
 import { renderLive } from './liveView.mjs';
 import { logAlerts, renderAlertLog } from './alertLog.mjs';
 import { DEFAULT_SOUND, SOUND_KINDS, SOUND_SECONDS, playAlert, unlockSound } from './sound.mjs';
@@ -222,20 +223,24 @@ function drawSequences() {
 /** O cadastro do app muda pouco e é grande: busca uma vez por sessão da página. */
 let registeredCache = null;
 
+/** Busca as sequências (plugin e, uma vez, o cadastro do app) e atualiza a faixa de totais. */
+async function loadAllSequences() {
+  const observed = await loadSequences();
+  sequences = [...observed, ...(registeredCache ?? [])];
+  renderTotals({ ...sequenceTotals(sequences), registered: registeredCache === null ? null : registeredCache.length });
+  if (registeredCache !== null) return;
+  registeredCache = fromRegistered(await loadRegistered(BIG_SEQ_TYPE));
+  sequences = [...observed, ...registeredCache];
+  renderTotals(sequenceTotals(sequences));
+}
+
 async function openSequences() {
   const count = $('seq-count');
   count.textContent = 'Carregando…';
   try {
-    const observed = await loadSequences();
-    sequences = [...observed, ...(registeredCache ?? [])];
+    await loadAllSequences();
     resetSequencePaging();
     drawSequences();
-    if (registeredCache === null) {
-      count.textContent += ' · buscando o cadastro do app (DT 23)…';
-      registeredCache = fromRegistered(await loadRegistered(BIG_SEQ_TYPE));
-      sequences = [...observed, ...registeredCache];
-      drawSequences();
-    }
   } catch (error) {
     count.textContent = error instanceof ForbiddenError
       ? 'Esta conta não tem acesso: só moderadores e administradores.'
@@ -320,6 +325,9 @@ function showSession(email) {
   }
   showTab('live');
   startPolling();
+  renderTotals(null);
+  // O total do Ao vivo vem da mesma lista de Sequências; se falhar, a aba Sequências mostra o erro.
+  loadAllSequences().catch(() => {});
 }
 
 $('login-form').addEventListener('submit', async (event) => {

@@ -386,6 +386,12 @@ export function historyPatterns(rows) {
   return [...new Set(rows.map((row) => patternName(row.pattern)))].sort();
 }
 
+/** Total de sequências salvas e de onde vieram: plugin ou cadastro do app (DT 23). */
+export function sequenceTotals(sequences) {
+  const registered = sequences.filter((item) => item.house === REGISTERED_HOUSE).length;
+  return { total: sequences.length, plugin: sequences.length - registered, registered };
+}
+
 /** Como aparece a origem das sequências que vêm do cadastro do app. */
 export const REGISTERED_HOUSE = 'cadastro do app';
 

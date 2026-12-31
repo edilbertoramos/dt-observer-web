@@ -55,10 +55,8 @@ function origins(items) {
 
 export function renderSequences(tabsBox, box, countNode, sequences, text) {
   const filtered = filterSequences(sequences, text);
-  const total = filtered.length === sequences.length
-    ? `${sequences.length} sequências`
-    : `${filtered.length} de ${sequences.length} sequências`;
-  countNode.textContent = `${total} · ${origins(filtered)}`;
+  // O total geral fica na faixa do topo; aqui só o resultado do filtro.
+  countNode.textContent = filtered.length === sequences.length ? '' : `${filtered.length} de ${sequences.length} no filtro · ${origins(filtered)}`;
   const found = groupByPattern(filtered);
   // Padrão ainda sem nenhuma sequência também ganha subaba, para mostrar a cobertura dele.
   const groups = [...found, ...KNOWN_PATTERNS.filter((name) => !found.some((group) => group.name === name)).map((name) => ({ name, items: [] }))];
