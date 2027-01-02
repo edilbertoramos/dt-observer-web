@@ -25,8 +25,9 @@ function titledRoad(name, title, road) {
  * @param {number} compared.patternLength
  * @param {string} compared.label nome da sequência achada ("Cadastro", "Salva")
  * @param {boolean} compared.inverse
+ * @param {string} [compared.note] texto a mais na linha da sequência achada (quando foi gravada)
  */
-export function compareRoads({ table, from, to, prefix, result, patternLength, label, inverse }) {
+export function compareRoads({ table, from, to, prefix, result, patternLength, label, inverse, note = '' }) {
   const digits = to - from - patternLength;
   // Letras da sequência achada que a mesa não tem (mesa mais curta que ela).
   const extra = prefix.length - (to - from);
@@ -37,7 +38,7 @@ export function compareRoads({ table, from, to, prefix, result, patternLength, l
   block.append(
     titledRoad('Mesa', `: ${to - patternLength} letras antes do padrão · bateram ${digits}`,
       createRoad(table, { ...shared, shift: align.tableShift, tintFrom: from, tintTo: to, bracketFrom: to - patternLength, bracketTo: to, filledFrom: to })),
-    titledRoad(label, `: ${prefix.length - patternLength} letras antes do padrão${extra > 0 ? ` · bateram ${digits}` : ''}, o padrão e ${result.length} resultados${inverse ? ' · inversa, desenhada com as cores da mesa' : ''}`,
+    titledRoad(label, `: ${prefix.length - patternLength} letras antes do padrão${extra > 0 ? ` · bateram ${digits}` : ''}, o padrão e ${result.length} resultados${inverse ? ' · inversa, desenhada com as cores da mesa' : ''}${note}`,
       createRoad(found, { ...shared, shift: align.foundShift, tintFrom: extra, tintTo: prefix.length, bracketFrom: prefix.length - patternLength, bracketTo: prefix.length, filledFrom: prefix.length })),
   );
   const legend = el('p', 'road-legend');

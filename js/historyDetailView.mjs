@@ -3,7 +3,7 @@
 
 import { PLUGIN_SEQ_TYPE, RESULT_LENGTH, historyDetail } from './logic.mjs';
 import { compareRoads } from './compareRoads.mjs';
-import { el } from './dom.mjs';
+import { el, formatDateTime } from './dom.mjs';
 
 /** Tabela mão a mão: o que o cadastro dizia, o que saiu e se acertou. */
 function handsTable(hands, expectedLabel) {
@@ -85,6 +85,12 @@ function excludeBlock(item, onExclude) {
   return box;
 }
 
+/** Quando a sequência que bateu foi gravada, para comparar com a hora do caso. */
+function recordedNote(item, fromPlugin) {
+  const when = item.registered_at ? formatDateTime(item.registered_at) : '';
+  return when === '' ? '' : ` · ${fromPlugin ? 'gravada pelo plugin' : 'cadastrada'} em ${when}`;
+}
+
 export function caseDetail(item, onExclude) {
   const box = el('div', 'case-detail');
   const detail = historyDetail(item);
@@ -110,6 +116,7 @@ export function caseDetail(item, onExclude) {
       patternLength: detail.pattern.length,
       label: fromPlugin ? 'Plugin' : 'Cadastro',
       inverse: item.is_inverse === true,
+      note: recordedNote(item, fromPlugin),
     }),
     el('div', 'case-title', `Resultado: as ${RESULT_LENGTH} mãos depois do padrão`),
     handsTable(detail.hands, fromPlugin ? 'Plugin' : 'Cadastro'),
