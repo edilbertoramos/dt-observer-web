@@ -48,7 +48,7 @@ export const loadLiveImages = (since) => call('observer_live_images', { p_since:
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 20;
 /** O máximo que a função do banco aceita devolver. */
-const SEQUENCES_LIMIT = 5000;
+const SEQUENCES_LIMIT = 20_000;
 
 /** Sequências gravadas pelo plugin, das mais recentes para as antigas, buscadas em páginas. */
 export async function loadSequences() {

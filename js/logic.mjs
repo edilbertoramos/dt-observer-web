@@ -84,15 +84,14 @@ function list(value) {
 }
 
 /**
- * Registro salvo há menos que isto, com os mesmos resultados da mesa, é a
- * própria mesa: ou ela acabou de completar os 10, ou a mesma sala está aberta
- * em outra aba e a outra leitura salvou alguns segundos antes.
+ * Registro direto salvo há menos que isto é a própria mesa: ela acabou de
+ * completar os 10, a mesma sala está aberta em outra aba, ou o plugin releu a
+ * mesa com alguma mão diferente. Mesma regra do banco (observer_plugin_matches).
  */
-export const OWN_RECORD_WINDOW_MS = 5 * 60_000;
+export const OWN_RECORD_WINDOW_MS = 10 * 60_000;
 
-function isOwnRecord(item, tracked, row) {
+function isOwnRecord(item, row) {
   if (item.is_inverse) return false;
-  if (!String(item.result ?? '').startsWith(tracked.results ?? '')) return false;
   const age = Date.parse(row.server_now) - Date.parse(item.last_seen_at);
   return !Number.isNaN(age) && age < OWN_RECORD_WINDOW_MS;
 }
@@ -124,7 +123,7 @@ export function buildAlerts(rows, { minDigits = 0 } = {}) {
       // Bac Bo e Dragon Tiger só batem com sequências do próprio jogo; o cadastro do app é de baccarat.
       const sameGame = (item) => (dark ? item.game === row.game : !DARK_GAMES.includes(item.game));
       const known = list(tracked.known)
-        .filter((item) => knownDigits(item, tracked) >= minDigits && sameGame(item) && !isOwnRecord(item, tracked, row))
+        .filter((item) => knownDigits(item, tracked) >= minDigits && sameGame(item) && !isOwnRecord(item, row))
         .sort((a, b) => knownDigits(b, tracked) - knownDigits(a, tracked));
       const registered = (dark ? [] : list(tracked.registered)).filter((item) =>
         item.seq_type !== SMALL_SEQ_TYPE && (item.matched_length == null || item.matched_length - patternLength >= minDigits))
